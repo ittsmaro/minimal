@@ -1,0 +1,261 @@
+package maro.minimal.ui
+
+import android.graphics.Bitmap
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import maro.minimal.R
+import maro.minimal.browser.BrowserTab
+import maro.minimal.browser.Urls
+import maro.minimal.ui.theme.LocalMinimalColors
+import maro.minimal.ui.theme.Motion
+import maro.minimal.ui.theme.T
+
+/**
+ * The tab grid. Cards settle in sequence rather than all at once: each starts 80ms after
+ * the one before it, on its own spring, rising 20dp and scaling from 0.962. Closing a card
+ * (the X, or a swipe up) lets the rest reflow on their placement springs.
+ */
+@Composable
+fun TabGrid(
+    tabs: List<BrowserTab>,
+    activeId: String,
+    onSelect: (String) -> Unit,
+    onClose: (String) -> Unit,
+    onNewTab: () -> Unit,
+    onDone: () -> Unit,
+) {
+    val colors = LocalMinimalColors.current
+
+    Column(Modifier.fillMaxSize().background(colors.grid)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 24.dp, end = 14.dp, top = 20.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.tabs) + " " + Fmt.number(tabs.size),
+                style = T.header,
+                color = colors.text,
+            )
+            Spacer(Modifier.weight(1f))
+            Text(
+                text = stringResource(R.string.done),
+                style = T.action,
+                color = colors.textMuted,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .clickable { onDone() }
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+            )
+        }
+
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(2),
+            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            modifier = Modifier.weight(1f),
+        ) {
+            itemsIndexed(tabs, key = { _, tab -> tab.id }) { index, tab ->
+                TabCard(
+                    tab = tab,
+                    index = index,
+                    active = tab.id == activeId,
+                    onSelect = { onSelect(tab.id) },
+                    onClose = { onClose(tab.id) },
+                    modifier = Modifier
+                        .animateItem()
+                        .height(236.dp),
+                )
+            }
+        }
+
+        Box(Modifier.fillMaxWidth().padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(colors.claySoft)
+                    .clickable { onNewTab() }
+                    .padding(horizontal = 22.dp, vertical = 13.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                PlusGlyph(Modifier.size(14.dp), colors.text)
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.new_tab), style = T.action, color = colors.text)
+            }
+        }
+    }
+}
+
+@Composable
+private fun TabCard(
+    tab: BrowserTab,
+    index: Int,
+    active: Boolean,
+    onSelect: () -> Unit,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalMinimalColors.current
+    val scope = rememberCoroutineScope()
+    val density = LocalDensity.current
+    val dismissDistance = with(density) { 110.dp.toPx() }
+    val cardHeight = with(density) { 236.dp.toPx() }
+    val rise = with(density) { 20.dp.toPx() }
+
+    var shown by remember(tab.id) { mutableStateOf(false) }
+    LaunchedEffect(tab.id) {
+        delay(index * 80L)
+        shown = true
+    }
+    val appear by animateFloatAsState(
+        targetValue = if (shown) 1f else 0f,
+        animationSpec = Motion.entrance(),
+        label = "cardAppear",
+    )
+    val drag = remember { Animatable(0f) }
+
+    Box(
+        modifier
+            .graphicsLayer {
+                alpha = appear
+                translationY = (1f - appear) * rise + drag.value
+                val s = 0.962f + 0.038f * appear
+                scaleX = s
+                scaleY = s
+            }
+            .clip(RoundedCornerShape(18.dp))
+            .background(colors.surface)
+            .then(
+                if (active) {
+                    Modifier.border(1.dp, colors.clay.copy(alpha = 0.55f), RoundedCornerShape(18.dp))
+                } else {
+                    Modifier
+                }
+            )
+            .clickable { onSelect() }
+            .draggable(
+                orientation = Orientation.Vertical,
+                state = rememberDraggableState { delta ->
+                    scope.launch { drag.snapTo(drag.value + delta) }
+                },
+                onDragStopped = { velocity ->
+                    if (drag.value < -dismissDistance || velocity < -1200f) {
+                        scope.launch {
+                            drag.animateTo(
+                                targetValue = -cardHeight,
+                                animationSpec = Motion.fly(),
+                            )
+                            onClose()
+                        }
+                    } else {
+                        scope.launch {
+                            drag.animateTo(
+                                targetValue = 0f,
+                                animationSpec = Motion.settle(),
+                            )
+                        }
+                    }
+                },
+            ),
+    ) {
+        Column(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxWidth().weight(1f)) {
+                val snapshot: Bitmap? = tab.snapshot
+                if (snapshot != null) {
+                    Image(
+                        bitmap = snapshot.asImageBitmap(),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                } else {
+                    Box(Modifier.fillMaxSize().background(colors.field)) {
+                        Text(
+                            text = tab.title.ifBlank { Urls.display(tab.url) },
+                            style = T.cardTitle,
+                            color = colors.textMuted,
+                            textAlign = TextAlign.Center,
+                            maxLines = 3,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.align(Alignment.Center).padding(18.dp),
+                        )
+                    }
+                }
+            }
+            Box(Modifier.fillMaxWidth().height(1.dp).background(colors.hairline))
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 9.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(22.dp)
+                        .clip(CircleShape)
+                        .clickable { onClose() },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CloseGlyph(Modifier.size(10.dp), colors.textMuted)
+                }
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = tab.title.ifBlank { Urls.display(tab.url) },
+                    style = T.cardTitle,
+                    color = colors.text,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                    textAlign = TextAlign.End,
+                )
+            }
+        }
+    }
+}

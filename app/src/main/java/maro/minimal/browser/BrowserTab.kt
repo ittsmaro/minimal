@@ -1,0 +1,212 @@
+package maro.minimal.browser
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.webkit.WebSettingsCompat
+import androidx.webkit.WebViewFeature
+import java.io.ByteArrayInputStream
+import java.util.concurrent.atomic.AtomicInteger
+
+/**
+ * One tab: its own WebView, its own history, its own blocked counter.
+ *
+ * The WebView keeps the tab's real back/forward stack, so switching tabs does not lose
+ * where you were in a page.
+ */
+class BrowserTab(
+    val id: String,
+    context: Context,
+    private val onExternal: (String) -> Unit,
+) {
+
+    var title by mutableStateOf("")
+        internal set
+    var url by mutableStateOf("")
+        internal set
+    var progress by mutableStateOf(0f)
+        internal set
+    var loading by mutableStateOf(false)
+        internal set
+    var canGoBack by mutableStateOf(false)
+        internal set
+    var canGoForward by mutableStateOf(false)
+        internal set
+    var blocked by mutableStateOf(0)
+        internal set
+    var isNewTab by mutableStateOf(true)
+        internal set
+    var snapshot by mutableStateOf<Bitmap?>(null)
+
+    internal val blockedCounter = AtomicInteger(0)
+
+    val webView: WebView = WebView(context)
+
+    init {
+        configure()
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun configure() {
+        val s = webView.settings
+        s.javaScriptEnabled = true
+        s.domStorageEnabled = true
+        s.databaseEnabled = true
+        s.loadWithOverviewMode = true
+        s.useWideViewPort = true
+        s.setSupportZoom(true)
+        s.builtInZoomControls = false
+        s.displayZoomControls = false
+        s.mediaPlaybackRequiresUserGesture = true
+        s.allowFileAccess = false
+        s.allowContentAccess = false
+        s.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+        s.cacheMode = WebSettings.LOAD_DEFAULT
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
+            WebSettingsCompat.setAlgorithmicDarkeningAllowed(s, true)
+        }
+        s.userAgentString = s.userAgentString + " Minimal/1.0"
+        webView.isVerticalScrollBarEnabled = false
+        webView.isHorizontalScrollBarEnabled = false
+        webView.webViewClient = Client()
+        webView.webChromeClient = Chrome()
+    }
+
+    fun load(target: String) {
+        isNewTab = false
+        webView.loadUrl(target)
+    }
+
+    fun goBack() {
+        if (webView.canGoBack()) webView.goBack()
+    }
+
+    fun goForward() {
+        if (webView.canGoForward()) webView.goForward()
+    }
+
+    fun reload() {
+        if (!isNewTab) webView.reload()
+    }
+
+    fun stop() {
+        webView.stopLoading()
+    }
+
+    /** A still of the page, for the tab card. Silent on failure: the card falls back to its title. */
+    fun capture() {
+        val w = webView.width
+        val h = webView.height
+        if (w <= 0 || h <= 0) return
+        val scale = 0.5f
+        runCatching {
+            val bmp = Bitmap.createBitmap(
+                (w * scale).toInt().coerceAtLeast(1),
+                (h * scale).toInt().coerceAtLeast(1),
+                Bitmap.Config.RGB_565,
+            )
+            val canvas = Canvas(bmp)
+            canvas.scale(scale, scale)
+            webView.draw(canvas)
+            snapshot = bmp
+        }
+    }
+
+    fun destroy() {
+        runCatching {
+            (webView.parent as? android.view.ViewGroup)?.removeView(webView)
+            webView.stopLoading()
+            webView.destroy()
+        }
+    }
+
+    private fun syncHistory() {
+        canGoBack = webView.canGoBack()
+        canGoForward = webView.canGoForward()
+    }
+
+    private inner class Client : WebViewClient() {
+
+        override fun onPageStarted(view: WebView, u: String?, favicon: Bitmap?) {
+            url = u ?: url
+            loading = true
+            progress = 0f
+            blockedCounter.set(0)
+            blocked = 0
+            isNewTab = false
+            syncHistory()
+        }
+
+        override fun onPageFinished(view: WebView, u: String?) {
+            url = u ?: url
+            loading = false
+            progress = 1f
+            blocked = blockedCounter.get()
+            syncHistory()
+        }
+
+        override fun doUpdateVisitedHistory(view: WebView, u: String?, isReload: Boolean) {
+            syncHistory()
+            blocked = blockedCounter.get()
+        }
+
+        /**
+         * The blocker. A listed host never loads: the response is empty with 204, so the
+         * request is refused before any bytes arrive, rather than being hidden afterwards.
+         * Main frame is never touched, so a site you deliberately opened still opens.
+         */
+        override fun shouldInterceptRequest(
+            view: WebView,
+            request: WebResourceRequest,
+        ): WebResourceResponse? {
+            if (request.isForMainFrame) return null
+            val host = request.url?.host ?: return null
+            if (!Blocklist.isBlocked(host)) return null
+            blockedCounter.incrementAndGet()
+            return WebResourceResponse(
+                "text/plain",
+                "utf-8",
+                204,
+                "No Content",
+                emptyMap(),
+                ByteArrayInputStream(ByteArray(0)),
+            )
+        }
+
+        override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+            val scheme = request.url?.scheme?.lowercase() ?: return false
+            return when (scheme) {
+                "http", "https", "about", "data", "javascript" -> false
+                else -> {
+                    onExternal(request.url.toString())
+                    true
+                }
+            }
+        }
+    }
+
+    private inner class Chrome : WebChromeClient() {
+
+        override fun onReceivedTitle(view: WebView?, t: String?) {
+            if (!t.isNullOrBlank()) title = t
+        }
+
+        override fun onProgressChanged(view: WebView?, newProgress: Int) {
+            progress = newProgress / 100f
+            if (newProgress >= 100) {
+                loading = false
+                blocked = blockedCounter.get()
+            }
+        }
+    }
+}

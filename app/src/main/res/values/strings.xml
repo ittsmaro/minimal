@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Minimal</string>
+    <string name="search_hint">Search or type an address</string>
+    <string name="cancel">Cancel</string>
+    <string name="tabs">Tabs</string>
+    <string name="done">Done</string>
+    <string name="new_tab">New tab</string>
+    <string name="clock_pattern">HH:mm</string>
+    <string name="date_pattern">EEEE, MMMM d</string>
+
+    <string-array name="default_site_names">
+        <item>Mada</item>
+        <item>Al Jazeera</item>
+        <item>Wikipedia</item>
+        <item>YouTube</item>
+        <item>Mail</item>
+    </string-array>
+    <string-array name="default_site_urls">
+        <item>https://mada.net</item>
+        <item>https://www.aljazeera.net</item>
+        <item>https://ar.wikipedia.org</item>
+        <item>https://m.youtube.com</item>
+        <item>https://mail.google.com</item>
+    </string-array>
+</resources>

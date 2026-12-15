@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One glyph: an asterisk. Three strokes at 0/60/120 degrees, round caps. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group android:pivotX="54" android:pivotY="54" android:rotation="0">
+        <path
+            android:pathData="M54,32 L54,76"
+            android:strokeColor="#FBF9F6"
+            android:strokeWidth="7.5"
+            android:strokeLineCap="round" />
+    </group>
+    <group android:pivotX="54" android:pivotY="54" android:rotation="60">
+        <path
+            android:pathData="M54,32 L54,76"
+            android:strokeColor="#FBF9F6"
+            android:strokeWidth="7.5"
+            android:strokeLineCap="round" />
+    </group>
+    <group android:pivotX="54" android:pivotY="54" android:rotation="120">
+        <path
+            android:pathData="M54,32 L54,76"
+            android:strokeColor="#FBF9F6"
+            android:strokeWidth="7.5"
+            android:strokeLineCap="round" />
+    </group>
+</vector>

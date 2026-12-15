@@ -1,0 +1,31 @@
+package maro.minimal
+
+import android.content.Intent
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.viewModels
+import maro.minimal.browser.BrowserViewModel
+import maro.minimal.ui.BrowserScreen
+import maro.minimal.ui.theme.MinimalTheme
+
+class MainActivity : ComponentActivity() {
+
+    private val browser: BrowserViewModel by viewModels()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent {
+            MinimalTheme {
+                BrowserScreen(browser)
+            }
+        }
+        intent?.dataString?.let(browser::openFromIntent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        intent.dataString?.let(browser::openFromIntent)
+    }
+}

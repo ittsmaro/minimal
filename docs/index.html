@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minimal — متصفح صغير</title>
+<meta name="description" content="Minimal: متصفح أندرويد صغير، الصفحة هي الواجهة.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --page: #FBF9F6;
+    --ink: #1D1C1A;
+    --muted: #8B837B;
+    --clay: #A78E7F;
+    --clay-soft: #DED4CD;
+    --hairline: #E8E2DB;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #000000;
+      --ink: #F2F0ED;
+      --muted: #8A8681;
+      --clay: #B49C8C;
+      --clay-soft: #3A3330;
+      --hairline: #1F1E1C;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--page); color: var(--ink); }
+  body {
+    font-family: "IBM Plex Sans Arabic", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0 24px;
+  }
+  main { width: 100%; max-width: 560px; padding: 88px 0 48px; flex: 1; }
+  .mark { font-size: 56px; line-height: 1; color: var(--clay); margin-bottom: 28px; }
+  h1 { font-size: 34px; font-weight: 600; letter-spacing: -0.5px; margin: 0 0 14px; }
+  .lede { font-size: 18px; font-weight: 400; line-height: 1.7; color: var(--muted); margin: 0 0 40px; }
+  .get {
+    display: inline-flex; align-items: center; gap: 10px;
+    background: var(--ink); color: var(--page);
+    text-decoration: none; font-weight: 500; font-size: 16px;
+    padding: 16px 26px; border-radius: 40px;
+    transition: transform 220ms cubic-bezier(.22,.9,.3,1);
+  }
+  .get:active { transform: scale(.97); }
+  .meta { margin-top: 14px; font-size: 13px; color: var(--muted); }
+  h2 { font-size: 13px; font-weight: 500; letter-spacing: .04em; color: var(--muted); margin: 56px 0 16px; }
+  ul { list-style: none; padding: 0; margin: 0; }
+  li { font-size: 16px; line-height: 1.6; padding: 12px 0; border-bottom: 1px solid var(--hairline); }
+  li:last-child { border-bottom: 0; }
+  footer {
+    width: 100%; max-width: 560px; padding: 28px 0 40px;
+    display: flex; gap: 20px; align-items: center;
+    font-size: 13px; color: var(--muted);
+    border-top: 1px solid var(--hairline);
+  }
+  footer a { color: var(--muted); text-decoration: none; }
+  footer a:hover { color: var(--ink); }
+  .lang { margin-inline-start: auto; background: none; border: 0; color: var(--muted); font: inherit; cursor: pointer; padding: 6px 10px; border-radius: 20px; }
+  .lang:hover { color: var(--ink); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <div class="mark" aria-hidden="true">✳</div>
+
+  <div id="ar">
+    <h1>Minimal</h1>
+    <p class="lede">متصفح صغير. الصفحة هي الواجهة، والباقي كله يختفي لما مش محتاجه.</p>
+    <a class="get" id="dl-ar" href="https://github.com/ittsmaro/minimal/releases/latest/download/minimal-1.0.0.apk">حمّل النسخة <span id="ver-ar">1.0.0</span></a>
+    <p class="meta" id="size-ar">APK · أندرويد ٨ وأحدث · ١٠ ميجابايت</p>
+    <h2>الجديد في هذه النسخة</h2>
+    <ul>
+      <li>تصفح بتابات حقيقية، وزر الرجوع بيرجع في الصفحة الأول وبعدين يخرج.</li>
+      <li>الحبة اللي بتتمدد لشريط عنوان، على spring مش حركة خطية.</li>
+      <li>شبكة تابات بكروت بتترتب ورا بعضها.</li>
+      <li>مانع إعلانات بقائمة hBlock — ٥٠٩ ألف دومين، بيمنع الطلب نفسه مش يخفي العنصر.</li>
+      <li>صفحة تاب جديد: ساعة وحقل بحث وروابط المواقع.</li>
+      <li>وضع ليلي أسود فعليًا، وعربي وإنجليزي حسب لغة النظام.</li>
+    </ul>
+  </div>
+
+  <div id="en" hidden>
+    <h1>Minimal</h1>
+    <p class="lede">A small browser. The page is the interface; everything else disappears when you do not need it.</p>
+    <a class="get" id="dl-en" href="https://github.com/ittsmaro/minimal/releases/latest/download/minimal-1.0.0.apk">Download <span id="ver-en">1.0.0</span></a>
+    <p class="meta" id="size-en">APK · Android 8 and up · 10 MB</p>
+    <h2>What is new</h2>
+    <ul>
+      <li>Real tabs, and back goes through the page history before it leaves the app.</li>
+      <li>The pill that grows into an address bar, on a spring, not a linear animation.</li>
+      <li>A tab grid whose cards settle one after another.</li>
+      <li>hBlock ad blocking: 509k domains, refusing the request rather than hiding the element.</li>
+      <li>A new tab page with a clock, one field and the sites you open.</li>
+      <li>True black dark mode, Arabic and English following the system language.</li>
+    </ul>
+  </div>
+</main>
+
+<footer>
+  <a href="https://github.com/ittsmaro/minimal">Source</a>
+  <a href="https://github.com/ittsmaro/minimal/releases">All versions</a>
+  <button class="lang" id="lang">English</button>
+</footer>
+
+<script>
+  (function () {
+    var ar = document.getElementById('ar');
+    var en = document.getElementById('en');
+    var toggle = document.getElementById('lang');
+    function apply(lang) {
+      var isAr = lang === 'ar';
+      ar.hidden = !isAr;
+      en.hidden = isAr;
+      document.documentElement.lang = isAr ? 'ar' : 'en';
+      document.documentElement.dir = isAr ? 'rtl' : 'ltr';
+      toggle.textContent = isAr ? 'English' : 'العربية';
+      try { localStorage.setItem('minimal-lang', lang); } catch (e) {}
+    }
+    var saved = null;
+    try { saved = localStorage.getItem('minimal-lang'); } catch (e) {}
+    apply(saved || ((navigator.language || 'en').toLowerCase().indexOf('ar') === 0 ? 'ar' : 'en'));
+    toggle.addEventListener('click', function () {
+      apply(document.documentElement.lang === 'ar' ? 'en' : 'ar');
+    });
+  })();
+</script>
+</body>
+</html>

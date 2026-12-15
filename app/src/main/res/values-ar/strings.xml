@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Minimal</string>
+    <string name="search_hint">ابحث أو اكتب عنوانًا</string>
+    <string name="cancel">إلغاء</string>
+    <string name="tabs">التابات</string>
+    <string name="done">تم</string>
+    <string name="new_tab">تاب جديد</string>
+    <string name="clock_pattern">HH:mm</string>
+    <string name="date_pattern">EEEE، d MMMM</string>
+
+    <string-array name="default_site_names">
+        <item>مدى</item>
+        <item>الجزيرة</item>
+        <item>ويكيبيديا</item>
+        <item>يوتيوب</item>
+        <item>بريد</item>
+    </string-array>
+    <string-array name="default_site_urls">
+        <item>https://mada.net</item>
+        <item>https://www.aljazeera.net</item>
+        <item>https://ar.wikipedia.org</item>
+        <item>https://m.youtube.com</item>
+        <item>https://mail.google.com</item>
+    </string-array>
+</resources>
