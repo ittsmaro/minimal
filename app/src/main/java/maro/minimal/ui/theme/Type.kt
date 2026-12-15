@@ -28,7 +28,7 @@ val PlexArabic = FontFamily(
  */
 object T {
     /** The clock on the new tab page: big, light, quiet. */
-    val clock = TextStyle(fontFamily = PlexArabic, fontWeight = FontWeight.Light, fontSize = 60.sp, letterSpacing = (-0.5).sp)
+    val clock = TextStyle(fontFamily = PlexArabic, fontWeight = FontWeight.Light, fontSize = 84.sp, letterSpacing = (-1).sp, lineHeight = 96.sp)
     val date = TextStyle(fontFamily = PlexArabic, fontWeight = FontWeight.Normal, fontSize = 13.5.sp)
     /** Screen titles, e.g. "Tabs 4". */
     val header = TextStyle(fontFamily = PlexArabic, fontWeight = FontWeight.SemiBold, fontSize = 20.sp)

@@ -106,8 +106,8 @@
 </main>
 
 <footer>
-  <a href="https://github.com/ittsmaro/minimal">Source</a>
-  <a href="https://github.com/ittsmaro/minimal/releases">All versions</a>
+  <a id="src" href="https://github.com/ittsmaro/minimal">Source</a>
+  <a id="all" href="https://github.com/ittsmaro/minimal/releases">All versions</a>
   <button class="lang" id="lang">English</button>
 </footer>
 
@@ -123,6 +123,10 @@
       document.documentElement.lang = isAr ? 'ar' : 'en';
       document.documentElement.dir = isAr ? 'rtl' : 'ltr';
       toggle.textContent = isAr ? 'English' : 'العربية';
+      var src = document.getElementById('src');
+      var all = document.getElementById('all');
+      if (src) src.textContent = isAr ? 'المصدر' : 'Source';
+      if (all) all.textContent = isAr ? 'كل النسخ' : 'All versions';
       try { localStorage.setItem('minimal-lang', lang); } catch (e) {}
     }
     var saved = null;

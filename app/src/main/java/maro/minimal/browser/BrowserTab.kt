@@ -130,6 +130,27 @@ class BrowserTab(
         }
     }
 
+    /** Best-effort content type for a blocked response, from the request path only. */
+    private fun contentTypeFor(path: String?): String {
+        val extension = path?.substringAfterLast('.', "")?.lowercase() ?: return "text/plain"
+        return when (extension) {
+            "js", "mjs" -> "application/javascript"
+            "css" -> "text/css"
+            "json" -> "application/json"
+            "png" -> "image/png"
+            "jpg", "jpeg" -> "image/jpeg"
+            "gif" -> "image/gif"
+            "webp" -> "image/webp"
+            "svg" -> "image/svg+xml"
+            "woff" -> "font/woff"
+            "woff2" -> "font/woff2"
+            "ttf" -> "font/ttf"
+            "mp4" -> "video/mp4"
+            "webm" -> "video/webm"
+            else -> "text/plain"
+        }
+    }
+
     private fun syncHistory() {
         canGoBack = webView.canGoBack()
         canGoForward = webView.canGoForward()
@@ -173,11 +194,14 @@ class BrowserTab(
             val host = request.url?.host ?: return null
             if (!Blocklist.isBlocked(host)) return null
             blockedCounter.incrementAndGet()
+            // An empty 200, not a 204: some pages treat a 204 on a script or image as a
+            // failed load and retry in a loop. A zero-length 200 with the real content type
+            // is what well-behaved blockers return.
             return WebResourceResponse(
-                "text/plain",
+                contentTypeFor(request.url?.path),
                 "utf-8",
-                204,
-                "No Content",
+                200,
+                "OK",
                 emptyMap(),
                 ByteArrayInputStream(ByteArray(0)),
             )
