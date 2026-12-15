@@ -21,7 +21,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -34,6 +37,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import maro.minimal.R
@@ -99,7 +103,8 @@ fun BrowserBar(
         Surface(
             modifier = Modifier
                 .weight(1f)
-                .height(barHeight),
+                .height(barHeight)
+                .testTag("pill"),
             shape = RoundedCornerShape(radius),
             color = fill,
             shadowElevation = elevation,
@@ -124,6 +129,7 @@ fun BrowserBar(
                 if (addressVisible) {
                     ExpandedContent(
                         alpha = expandedAlpha,
+                        active = addressVisible,
                         address = address,
                         focusRequester = focusRequester,
                         onAddressChange = onAddressChange,
@@ -193,14 +199,24 @@ private fun CollapsedContent(
 @Composable
 private fun ExpandedContent(
     alpha: Float,
+    active: Boolean,
     address: String,
     focusRequester: FocusRequester,
     onAddressChange: (String) -> Unit,
     onSubmit: () -> Unit,
     onClear: () -> Unit,
 ) {
-    if (alpha <= 0.01f) return
     val colors = LocalMinimalColors.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    // The field is composed whenever the bar is expanded or still collapsing, so the
+    // FocusRequester is attached before anything asks it for focus. Requesting focus on a
+    // requester that is not attached throws, which is what closed the app on a pill tap.
+    LaunchedEffect(active) {
+        if (!active) return@LaunchedEffect
+        withFrameNanos { }
+        runCatching { focusRequester.requestFocus() }
+        runCatching { keyboard?.show() }
+    }
     Row(
         modifier = Modifier
             .fillMaxSize()
@@ -218,8 +234,10 @@ private fun ExpandedContent(
             cursorBrush = SolidColor(colors.clay),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
             keyboardActions = KeyboardActions(onGo = { onSubmit() }),
+            enabled = active,
             modifier = Modifier
                 .weight(1f)
+                .testTag("addressField")
                 .focusRequester(focusRequester),
             decorationBox = { inner ->
                 Box {

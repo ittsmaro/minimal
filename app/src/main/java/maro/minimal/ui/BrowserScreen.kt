@@ -77,9 +77,9 @@ fun BrowserScreen(vm: BrowserViewModel) {
 
     LaunchedEffect(vm.mode) {
         if (vm.mode == Mode.Address) {
-            delay(70)
-            focusRequester.requestFocus()
-            keyboard?.show()
+            // Focus and keyboard are requested from inside the bar, once its field is
+            // attached. Asking here raced the composition and threw.
+            runCatching { keyboard?.show() }
         } else {
             focusManager.clearFocus()
             keyboard?.hide()

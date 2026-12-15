@@ -29,6 +29,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -43,7 +44,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.AnnotatedString
+import maro.minimal.crash.CrashLog
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -72,6 +79,72 @@ fun TabGrid(
     onDone: () -> Unit,
 ) {
     val colors = LocalMinimalColors.current
+    val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
+    var showCrash by remember { mutableStateOf(false) }
+    var crashAvailable by remember { mutableStateOf(CrashLog.has(context)) }
+    var crashText by remember { mutableStateOf("") }
+
+    if (showCrash) {
+        crashText = CrashLog.read(context)
+        AlertDialog(
+            onDismissRequest = { showCrash = false },
+            title = { Text(stringResource(R.string.crash_title), style = T.action, color = colors.text) },
+            text = {
+                Column {
+                    Text(
+                        text = crashText,
+                        style = T.meta,
+                        color = colors.text,
+                        modifier = Modifier.height(240.dp).verticalScroll(rememberScrollState()),
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(stringResource(R.string.crash_hint), style = T.meta, color = colors.textMuted)
+                }
+            },
+            confirmButton = {
+                Text(
+                    text = stringResource(R.string.copy),
+                    style = T.action,
+                    color = colors.text,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .clickable {
+                            clipboard.setText(AnnotatedString(crashText))
+                            showCrash = false
+                        }
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                )
+            },
+            dismissButton = {
+                Row {
+                    Text(
+                        text = stringResource(R.string.delete),
+                        style = T.action,
+                        color = colors.textMuted,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .clickable {
+                                CrashLog.clear(context)
+                                crashAvailable = false
+                                showCrash = false
+                            }
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                    )
+                    Text(
+                        text = stringResource(R.string.close),
+                        style = T.action,
+                        color = colors.textMuted,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .clickable { showCrash = false }
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                    )
+                }
+            },
+            containerColor = colors.surface,
+        )
+    }
 
     Column(Modifier.fillMaxSize().background(colors.grid)) {
         Row(
@@ -114,6 +187,20 @@ fun TabGrid(
                     modifier = Modifier
                         .animateItem()
                         .height(236.dp),
+                )
+            }
+        }
+
+        if (crashAvailable) {
+            Box(Modifier.fillMaxWidth().padding(top = 6.dp), contentAlignment = Alignment.Center) {
+                Text(
+                    text = stringResource(R.string.crash_saved),
+                    style = T.meta,
+                    color = colors.textMuted,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .clickable { showCrash = true }
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
                 )
             }
         }

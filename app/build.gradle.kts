@@ -11,10 +11,10 @@ android {
 
     defaultConfig {
         applicationId = "maro.minimal"
-        minSdk = 26
+        minSdk = 29
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1"
         resourceConfigurations += listOf("ar", "en")
     }
 
@@ -53,6 +53,9 @@ android {
 
     packaging {
         resources.excludes += setOf("/META-INF/{AL2.0,LGPL2.1}")
+        // Compress the dex. Without this AGP stores it uncompressed and the APK doubles,
+        // which is most of the difference between a 10 MB and a 22 MB download.
+        dex.useLegacyPackaging = true
     }
 }
 
@@ -72,4 +75,10 @@ dependencies {
     debugImplementation("androidx.compose.ui:ui-tooling")
 
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.13")
+    testImplementation("androidx.test:core-ktx:1.6.1")
+    testImplementation("androidx.test.ext:junit-ktx:1.2.1")
+    testImplementation(composeBom)
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }

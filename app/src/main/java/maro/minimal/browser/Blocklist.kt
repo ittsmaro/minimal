@@ -30,7 +30,9 @@ import java.util.zip.GZIPInputStream
 object Blocklist {
 
     private const val TAG = "Blocklist"
-    private const val ASSET = "hblock.txt.gz"
+    // Not named .gz on purpose: AGP's asset merger expands .gz assets, which would put the
+    // 10.8 MB plain list in the APK and leave the code opening a file that is not there.
+    private const val ASSET = "hblock.domains"
     private const val CACHE = "blocklist.bin"
     private const val MAGIC = 0x4D424C31       // "MBL1"
     private const val FORMAT = 1
@@ -60,6 +62,33 @@ object Blocklist {
             from = dot + 1
             if (h.indexOf('.', from) < 0) return false
         }
+    }
+
+    /** Test seam: install a small list so the matcher can be tested without the asset. */
+    fun loadForTest(domains: List<String>) {
+        val hashes = domains.map { hashOf(it.lowercase(), 0) }.toLongArray()
+        hashes.sort()
+        table = hashes
+        size = hashes.size
+        ready = true
+    }
+
+    /** Test seam: load synchronously so a JVM test can assert against the real list. */
+    fun loadBlockingForTest(context: Context) {
+        val cache = File(context.filesDir, CACHE)
+        val cached = runCatching { readCache(cache) }.getOrNull()
+        if (cached != null && cached.isNotEmpty()) {
+            table = cached
+            size = cached.size
+            ready = true
+            return
+        }
+        val built = runCatching { parse(context.assets.open(ASSET).use { GZIPInputStream(it) }) }
+            .getOrElse { LongArray(0) }
+        table = built
+        size = built.size
+        ready = true
+        runCatching { writeCache(cache, built) }
     }
 
     suspend fun load(context: Context) = withContext(Dispatchers.IO) {

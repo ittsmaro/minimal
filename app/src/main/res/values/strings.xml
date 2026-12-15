@@ -23,4 +23,11 @@
         <item>https://m.youtube.com</item>
         <item>https://mail.google.com</item>
     </string-array>
+    <string name="crash_saved">Last crash saved</string>
+    <string name="crash_title">Crash report</string>
+    <string name="crash_hint">Long-press the text to select, or use Copy.</string>
+    <string name="copy">Copy</string>
+    <string name="close">Close</string>
+    <string name="delete">Delete</string>
+    <string name="copied">Copied</string>
 </resources>

@@ -1,29 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One glyph: an asterisk. Three strokes at 0/60/120 degrees, round caps. -->
+<!-- The mark from the site: an eight-spoke asterisk with square ends.
+     Same geometry; the stroke is 5.5/108 so it survives a 48dp launcher icon. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <group android:pivotX="54" android:pivotY="54" android:rotation="0">
-        <path
-            android:pathData="M54,32 L54,76"
-            android:strokeColor="#FBF9F6"
-            android:strokeWidth="7.5"
-            android:strokeLineCap="round" />
-    </group>
-    <group android:pivotX="54" android:pivotY="54" android:rotation="60">
-        <path
-            android:pathData="M54,32 L54,76"
-            android:strokeColor="#FBF9F6"
-            android:strokeWidth="7.5"
-            android:strokeLineCap="round" />
-    </group>
-    <group android:pivotX="54" android:pivotY="54" android:rotation="120">
-        <path
-            android:pathData="M54,32 L54,76"
-            android:strokeColor="#FBF9F6"
-            android:strokeWidth="7.5"
-            android:strokeLineCap="round" />
-    </group>
+    <path
+        android:pathData="        M76.000,54.000 L32.000,54.000
+        M69.556,69.556 L38.444,38.444
+        M54.000,76.000 L54.000,32.000
+        M38.444,69.556 L69.556,38.444
+        M32.000,54.000 L76.000,54.000
+        M38.444,38.444 L69.556,69.556
+        M54.000,32.000 L54.000,76.000
+        M69.556,38.444 L38.444,69.556"
+        android:strokeColor="#A78E7F"
+        android:strokeWidth="5.5"
+        android:strokeLineCap="butt" />
 </vector>

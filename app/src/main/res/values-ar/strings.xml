@@ -23,4 +23,11 @@
         <item>https://m.youtube.com</item>
         <item>https://mail.google.com</item>
     </string-array>
+    <string name="crash_saved">آخر خطأ محفوظ</string>
+    <string name="crash_title">تقرير الخطأ</string>
+    <string name="crash_hint">اضغط مطوّلًا على النص لتحديده، أو استخدم نسخ.</string>
+    <string name="copy">نسخ</string>
+    <string name="close">إغلاق</string>
+    <string name="delete">حذف</string>
+    <string name="copied">اتنسخ</string>
 </resources>
