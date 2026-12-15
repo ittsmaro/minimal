@@ -50,6 +50,7 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
+import maro.minimal.browser.Blocklist
 import maro.minimal.crash.CrashLog
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -82,8 +83,58 @@ fun TabGrid(
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
     var showCrash by remember { mutableStateOf(false) }
+    var showDiagnostics by remember { mutableStateOf(false) }
     var crashAvailable by remember { mutableStateOf(CrashLog.has(context)) }
     var crashText by remember { mutableStateOf("") }
+
+    if (showDiagnostics) {
+        val text = buildString {
+            appendLine(Blocklist.diagnosticsText())
+            if (CrashLog.has(context)) {
+                appendLine()
+                appendLine("--- last crash ---")
+                appendLine(CrashLog.read(context))
+            }
+        }
+        AlertDialog(
+            onDismissRequest = { showDiagnostics = false },
+            title = { Text(stringResource(R.string.diagnostics_title), style = T.action, color = colors.text) },
+            text = {
+                Text(
+                    text = text,
+                    style = T.meta,
+                    color = colors.text,
+                    modifier = Modifier.height(300.dp).verticalScroll(rememberScrollState()),
+                )
+            },
+            confirmButton = {
+                Text(
+                    text = stringResource(R.string.copy),
+                    style = T.action,
+                    color = colors.text,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .clickable {
+                            clipboard.setText(AnnotatedString(text))
+                            showDiagnostics = false
+                        }
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                )
+            },
+            dismissButton = {
+                Text(
+                    text = stringResource(R.string.close),
+                    style = T.action,
+                    color = colors.textMuted,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .clickable { showDiagnostics = false }
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                )
+            },
+            containerColor = colors.surface,
+        )
+    }
 
     if (showCrash) {
         crashText = CrashLog.read(context)
@@ -189,6 +240,27 @@ fun TabGrid(
                         .height(236.dp),
                 )
             }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val loaded = Blocklist.size > 0 && Blocklist.selfCheckPassed
+            Text(
+                text = if (loaded) {
+                    stringResource(R.string.blocker_ok, Fmt.number(Blocklist.size))
+                } else {
+                    stringResource(R.string.blocker_failed)
+                },
+                style = T.meta,
+                color = if (loaded) colors.textMuted else colors.clay,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .clickable { showDiagnostics = true }
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+            )
         }
 
         if (crashAvailable) {

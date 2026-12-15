@@ -32,11 +32,11 @@ object Blocklist {
     private const val TAG = "Blocklist"
     // Not named .gz on purpose: AGP's asset merger expands .gz assets, which would put the
     // 10.8 MB plain list in the APK and leave the code opening a file that is not there.
-    private const val ASSET = "hblock.domains"
+    private const val ASSET = "oisd.domains"
     private const val CACHE = "blocklist.bin"
     private const val MAGIC = 0x4D424C31       // "MBL1"
     private const val FORMAT = 1
-    private const val SOURCE_VERSION = "hblock 2026-12-16"
+    private const val SOURCE_VERSION = "oisd small 2026-12-15"
 
     private const val FNV_OFFSET = -3750763034362895579L   // 0xCBF29CE484222325
     private const val FNV_PRIME = 1099511628211L           // 0x100000001B3
@@ -48,6 +48,23 @@ object Blocklist {
 
     @Volatile var ready: Boolean = false
         private set
+
+    /** Why the last load failed, if it did. Empty means it did not. */
+    @Volatile var lastError: String = ""
+        private set
+
+    @Volatile var loadMillis: Long = 0L
+        private set
+
+    /** True when a domain taken from the shipped list matches through the real matcher. */
+    @Volatile var selfCheckPassed: Boolean = false
+        private set
+
+    @Volatile var loadedFrom: String = ""
+        private set
+
+    /** The first domain read from the shipped list: whatever the list holds, this one is in it. */
+    @Volatile private var firstDomain: String = ""
 
     /** Exact hostname, or any parent domain. A bare TLD never matches. */
     fun isBlocked(host: String): Boolean {
@@ -93,23 +110,62 @@ object Blocklist {
 
     suspend fun load(context: Context) = withContext(Dispatchers.IO) {
         if (ready) return@withContext
+        val started = System.currentTimeMillis()
         val cache = File(context.filesDir, CACHE)
         val cached = runCatching { readCache(cache) }.getOrNull()
         if (cached != null && cached.isNotEmpty()) {
-            table = cached
-            size = cached.size
-            ready = true
+            install(cached, "cache")
+            loadMillis = System.currentTimeMillis() - started
+            selfCheckPassed = selfCheck()
+            Log.i(TAG, "hBlock from cache: ${cached.size} domains, self-check=$selfCheckPassed")
             return@withContext
         }
-        val built = runCatching { parse(context.assets.open(ASSET).use { GZIPInputStream(it) }) }
-            .getOrElse { e ->
-                Log.w(TAG, "hBlock asset could not be parsed", e)
-                LongArray(0)
-            }
-        table = built
-        size = built.size
-        ready = true
+        val built = try {
+            parse(context.assets.open(ASSET).use { GZIPInputStream(it) })
+        } catch (t: Throwable) {
+            lastError = "${t.javaClass.simpleName}: ${t.message}"
+            Log.e(TAG, "hBlock asset failed to load", t)
+            LongArray(0)
+        }
+        install(built, "asset")
+        loadMillis = System.currentTimeMillis() - started
+        selfCheckPassed = selfCheck()
+        Log.i(TAG, "hBlock: ${built.size} domains in ${loadMillis}ms, self-check=$selfCheckPassed, error=$lastError")
         runCatching { writeCache(cache, built) }
+    }
+
+    private fun install(data: LongArray, source: String) {
+        table = data
+        size = data.size
+        ready = true
+        loadedFrom = source
+        if (data.isNotEmpty()) lastError = ""
+    }
+
+    /** Runs the real matcher against domains that are definitely in the shipped list. */
+    fun selfCheck(): Boolean =
+        firstDomain.isNotEmpty() && isBlocked(firstDomain) && !isBlocked("github.com")
+
+    fun diagnosticsText(): String = buildString {
+        appendLine("hBlock blocker")
+        appendLine("domains: $size")
+        appendLine("loaded from: $loadedFrom")
+        appendLine("load time: ${loadMillis}ms")
+        appendLine("self-check: ${if (selfCheckPassed) "passed" else "FAILED"}")
+        appendLine("error: ${lastError.ifEmpty { "none" }}")
+        appendLine("asset: $ASSET")
+        appendLine()
+        appendLine("checks:")
+        appendLine("  $firstDomain (from the list) -> ${isBlocked(firstDomain)}")
+        appendLine("  googlesyndication.com -> ${isBlocked("googlesyndication.com")}")
+        appendLine("  github.com -> ${isBlocked("github.com")} (should be false)")
+    }
+
+    /** Loads a domains stream directly: used by tests, and by a future updater. */
+    fun loadFrom(domains: InputStream) {
+        val built = parse(domains)
+        install(built, "stream")
+        selfCheckPassed = selfCheck()
     }
 
     /** Seam for a future updater: parse a fresh list, swap it in, rewrite the cache. */
@@ -127,10 +183,16 @@ object Blocklist {
         var n = 0
         input.bufferedReader().useLines { lines ->
             for (raw in lines) {
-                val line = raw.trim()
+                var line = raw.trim()
                 if (line.isEmpty() || line.startsWith('#')) continue
+                // OISD ships wildcard entries (*.example.com); the parent-domain walk already
+                // covers subdomains, so the marker is stripped rather than kept.
+                if (line.startsWith("*.")) line = line.substring(2)
+                line = line.trimEnd('.').lowercase()
+                if (line.isEmpty() || !line.contains('.')) continue
+                if (firstDomain.isEmpty()) firstDomain = line
                 if (n == buf.size) buf = buf.copyOf(buf.size * 2)
-                buf[n++] = hashOf(line.lowercase(), 0)
+                buf[n++] = hashOf(line, 0)
             }
         }
         val sorted = buf.copyOf(n)

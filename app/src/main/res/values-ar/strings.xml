@@ -30,4 +30,7 @@
     <string name="close">إغلاق</string>
     <string name="delete">حذف</string>
     <string name="copied">اتنسخ</string>
+    <string name="blocker_ok">الحاجب: %1$s دومين</string>
+    <string name="blocker_failed">الحاجب: مش محمّل</string>
+    <string name="diagnostics_title">التشخيص</string>
 </resources>

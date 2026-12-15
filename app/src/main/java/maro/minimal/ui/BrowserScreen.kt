@@ -37,6 +37,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -92,26 +95,29 @@ fun BrowserScreen(vm: BrowserViewModel) {
     }
 
     // The blocker counts from a background thread; mirror it while a page is loading.
-    LaunchedEffect(active?.id, active?.loading) {
+    LaunchedEffect(active?.id) {
         val tab = active ?: return@LaunchedEffect
-        while (tab.loading) {
-            tab.blocked = tab.blockedCounter.get()
-            delay(200)
+        while (true) {
+            val count = tab.blockedCounter.get()
+            if (count != tab.blocked) tab.blocked = count
+            delay(400)
         }
-        tab.blocked = tab.blockedCounter.get()
     }
 
-    // One place decides what back means. When nothing here can consume it the handler is
-    // off, so the system leaves the app from the first page and only from there.
-    val canGoBack = active?.canGoBack == true
-    val consumesBack = vm.mode != Mode.Browsing || canGoBack
-    BackHandler(enabled = consumesBack) {
+    // One place decides what back means, and it asks the live WebView rather than a
+    // mirrored flag: a stale mirror is how a browser ends up closing the app on a page
+    // that still has history.
+    val activity = LocalContext.current.findActivity()
+    BackHandler(enabled = active != null) {
         when {
             vm.mode == Mode.Address -> vm.closeAddress()
             vm.mode == Mode.Tabs -> vm.closeTabs()
-            canGoBack -> active?.goBack()
+            active?.webView?.canGoBack() == true -> active.webView.goBack()
+            vm.goToPreviousTab() -> Unit
+            else -> activity?.finish()
         }
     }
+    val canGoBack = active?.canGoBack == true
 
     Box(Modifier.fillMaxSize().background(colors.page)) {
 
@@ -241,6 +247,12 @@ fun BrowserScreen(vm: BrowserViewModel) {
             }
         }
     }
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }
 
 @Composable

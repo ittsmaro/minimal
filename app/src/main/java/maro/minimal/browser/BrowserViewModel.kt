@@ -52,7 +52,7 @@ class BrowserViewModel(app: Application) : AndroidViewModel(app) {
         tabs.add(tab)
         activeId = tab.id
         mode = Mode.Browsing
-        if (!url.isNullOrBlank()) tab.load(url)
+        if (!url.isNullOrBlank()) loadWhenReady(tab, url)
     }
 
     fun selectTab(id: String) {
@@ -70,6 +70,16 @@ class BrowserViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         if (activeId == id) activeId = tabs[index.coerceAtMost(tabs.size - 1)].id
+    }
+
+    /** Back through the tabs: the one before the current, or false when there is only one. */
+    fun goToPreviousTab(): Boolean {
+        if (tabs.size <= 1) return false
+        val index = tabs.indexOfFirst { it.id == activeId }
+        val previous = tabs[(index - 1 + tabs.size) % tabs.size]
+        activeId = previous.id
+        mode = Mode.Browsing
+        return true
     }
 
     fun closeActiveTab() {
@@ -99,15 +109,34 @@ class BrowserViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         val tab = active ?: return
-        tab.load(target)
+        loadWhenReady(tab, target)
         mode = Mode.Browsing
         address = ""
     }
 
     fun openInActive(url: String) {
         val tab = active ?: return
-        tab.load(url)
+        loadWhenReady(tab, url)
         mode = Mode.Browsing
+    }
+
+    /**
+     * Loads only once the blocklist is in memory, so the first page of a session is blocked
+     * too. Capped: a broken list must never stop him browsing.
+     */
+    private fun loadWhenReady(tab: BrowserTab, url: String) {
+        if (Blocklist.ready) {
+            tab.load(url)
+            return
+        }
+        viewModelScope.launch {
+            var waited = 0
+            while (!Blocklist.ready && waited < 3000) {
+                kotlinx.coroutines.delay(50)
+                waited += 50
+            }
+            tab.load(url)
+        }
     }
 
     // ---- tab grid ----
