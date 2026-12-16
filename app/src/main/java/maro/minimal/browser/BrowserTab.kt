@@ -109,8 +109,20 @@ class BrowserTab(
         s.allowContentAccess = false
         s.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
         s.cacheMode = WebSettings.LOAD_DEFAULT
+        val dark = Store.theme == ThemeChoice.Dark ||
+            (Store.theme == ThemeChoice.System &&
+                ((webView.context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+                android.content.res.Configuration.UI_MODE_NIGHT_YES))
         if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
-            WebSettingsCompat.setAlgorithmicDarkeningAllowed(s, true)
+            WebSettingsCompat.setAlgorithmicDarkeningAllowed(s, dark)
+        }
+        // Real force-dark: a site with its own light theme is darkened too, not only the
+        // sites that have no dark mode at all.
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.FORCE_DARK)) {
+            WebSettingsCompat.setForceDark(
+                s,
+                if (dark) WebSettingsCompat.FORCE_DARK_ON else WebSettingsCompat.FORCE_DARK_OFF,
+            )
         }
         // No second window, ever: this is what kills window.open popups outright.
         s.setSupportMultipleWindows(false)
