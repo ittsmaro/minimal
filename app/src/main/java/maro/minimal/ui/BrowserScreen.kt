@@ -161,7 +161,8 @@ fun BrowserScreen(vm: BrowserViewModel) {
             vm.mode == Mode.Tabs -> vm.closeTabs()
             vm.mode == Mode.Downloads -> vm.closeDownloads()
             vm.mode == Mode.Reader -> vm.closeReader()
-            vm.mode == Mode.History || vm.mode == Mode.Bookmarks || vm.mode == Mode.Settings ->
+            vm.mode == Mode.History || vm.mode == Mode.Bookmarks || vm.mode == Mode.Settings ||
+            vm.mode == Mode.Extensions ->
                 vm.closeLibrary()
             vm.finding -> vm.closeFind()
             active?.webView?.canGoBack() == true -> active.webView.goBack()
@@ -328,6 +329,7 @@ fun BrowserScreen(vm: BrowserViewModel) {
                 onHistory = { vm.openHistory() },
                 onBookmarks = { vm.openBookmarks() },
                 onSettings = { vm.openSettings() },
+                onExtensions = { vm.openExtensions(); vm.closeTabs() },
                 onPrivateTab = { vm.newTab(private = true) },
                 onShare = { vm.shareActive() },
                 onDesktop = { vm.toggleDesktop() },
@@ -341,7 +343,8 @@ fun BrowserScreen(vm: BrowserViewModel) {
 
         // Wide screens get a real tab strip instead of the pill's grid.
         if (wide && vm.mode != Mode.Tabs && vm.mode != Mode.Downloads &&
-            vm.mode != Mode.History && vm.mode != Mode.Bookmarks && vm.mode != Mode.Settings
+            vm.mode != Mode.History && vm.mode != Mode.Bookmarks && vm.mode != Mode.Settings &&
+            vm.mode != Mode.Extensions
         ) {
             TabStrip(
                 tabs = vm.tabs,
@@ -414,6 +417,14 @@ fun BrowserScreen(vm: BrowserViewModel) {
             SettingsScreen(onDone = { vm.closeLibrary() })
         }
 
+        AnimatedVisibility(
+            visible = vm.mode == Mode.Extensions,
+            enter = fadeIn(tween(Motion.MORPH_MS)),
+            exit = fadeOut(tween(160)),
+        ) {
+            ExtensionsScreen(onDone = { vm.closeLibrary() })
+        }
+
         // reader mode
         AnimatedVisibility(
             visible = vm.mode == Mode.Reader,
@@ -450,7 +461,7 @@ fun BrowserScreen(vm: BrowserViewModel) {
                     title = active?.title?.takeIf { it.isNotBlank() }
                         ?: active?.url?.let { maro.minimal.browser.Urls.display(it) }
                         ?: stringResource(R.string.new_tab),
-                    tabCount = vm.tabs.size,
+                    tabCount = if (wide) 0 else vm.tabs.size,
                     blockedCount = active?.blocked ?: 0,
                     canGoBack = canGoBack,
                     address = vm.address,

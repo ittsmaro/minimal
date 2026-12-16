@@ -103,6 +103,23 @@ object Userscripts {
     fun forUrl(url: String, at: String): List<Userscript> =
         all.filter { it.enabled && it.runAt == at && matches(it.match, url) }
 
+    /**
+     * One script for the whole tab: each script's own code behind a runtime check of the
+     * page URL. That is what lets a document-start script be registered once per WebView
+     * and still only run where its @match says.
+     */
+    fun blob(runAt: String): String {
+        val scripts = all.filter { it.enabled && it.runAt == runAt && it.code.isNotBlank() }
+        if (scripts.isEmpty()) return ""
+        val sb = StringBuilder("(function(){try{var u=location.href;")
+        for (script in scripts) {
+            val regex = toRegex(script.match)
+            sb.append("if(/").append(regex).append("/.test(u)){try{").append(script.code).append("}catch(e){}}")
+        }
+        sb.append("}catch(e){}})()")
+        return sb.toString()
+    }
+
     fun matches(pattern: String, url: String): Boolean {
         if (pattern.isBlank()) return false
         val regex = cache.getOrPut(pattern) { Regex(toRegex(pattern)) }

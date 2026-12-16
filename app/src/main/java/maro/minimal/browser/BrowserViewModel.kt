@@ -21,7 +21,7 @@ import maro.minimal.downloads.Downloads
  */
 class BrowserViewModel(app: Application) : AndroidViewModel(app) {
 
-    enum class Mode { Browsing, Address, Tabs, Downloads, History, Bookmarks, Settings, Reader }
+    enum class Mode { Browsing, Address, Tabs, Downloads, History, Bookmarks, Settings, Reader, Extensions }
 
     /** A download the page asked for, waiting for him to say yes. */
     data class PendingDownload(
@@ -68,6 +68,8 @@ class BrowserViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         Store.init(getApplication())
+        Userscripts.init(getApplication())
+        CustomRules.init(getApplication())
         Downloads.init(getApplication())
         // A folder grant can be revoked between launches; drop it rather than failing every
         // download with a security exception.
@@ -210,6 +212,8 @@ class BrowserViewModel(app: Application) : AndroidViewModel(app) {
     fun openBookmarks() { mode = Mode.Bookmarks }
 
     fun openSettings() { mode = Mode.Settings }
+
+    fun openExtensions() { mode = Mode.Extensions }
 
     fun closeLibrary() { mode = Mode.Browsing }
 

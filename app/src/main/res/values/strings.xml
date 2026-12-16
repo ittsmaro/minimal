@@ -100,4 +100,25 @@
     <string name="data_saver">Data saver</string>
     <string name="data_saver_hint">No images on mobile data. Wi-Fi is unaffected.</string>
     <string name="data_saver_site">Images on this site</string>
+    <string name="extensions">Extensions</string>
+    <string name="ext_userscripts">Userscripts</string>
+    <string name="ext_add_script">Add script</string>
+    <string name="ext_no_scripts">No scripts yet. Paste one to run it on the sites it names.</string>
+    <string name="ext_delete">Delete</string>
+    <string name="ext_custom_rules">Your blocklist</string>
+    <string name="ext_rules_count">%1$d hosts, %2$d paths</string>
+    <string name="ext_import">Import</string>
+    <string name="ext_import_hint">List URL</string>
+    <string name="ext_import_failed">Could not read that list.</string>
+    <string name="ext_rules_added">Added %2$d rules%1$s.</string>
+    <string name="ext_paste_list">Paste a list</string>
+    <string name="ext_paste_hint">One rule per line</string>
+    <string name="ext_paste_note">Hosts lines (0.0.0.0 example.com) or Adblock lines (||example.com^) both work.</string>
+    <string name="ext_clear_rules">Clear your rules</string>
+    <string name="ext_script_hint">Paste the script, header included</string>
+    <string name="ext_match_hint">Match, e.g. *://*.example.com/*</string>
+    <string name="ext_add">Add</string>
+    <string name="ext_new_tabs_hint">Changes apply to new tabs.</string>
+    <string name="ext_at_start">at start</string>
+    <string name="ext_at_idle">at idle</string>
 </resources>

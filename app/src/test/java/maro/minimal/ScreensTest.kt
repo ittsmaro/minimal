@@ -19,6 +19,10 @@ import maro.minimal.browser.TabLike
 import maro.minimal.downloads.Downloads
 import maro.minimal.ui.BrowserBar
 import maro.minimal.ui.DownloadsScreen
+import maro.minimal.ui.ExtensionsScreen
+import maro.minimal.browser.CustomRules
+import maro.minimal.browser.Userscript
+import maro.minimal.browser.Userscripts
 import maro.minimal.ui.TabGrid
 import maro.minimal.ui.NewTabPage
 import maro.minimal.ui.theme.LocalMinimalColors
@@ -125,6 +129,7 @@ class ScreensTest {
                 onHistory = {},
                 onBookmarks = {},
                 onSettings = {},
+                onExtensions = {},
                 onPrivateTab = {},
                 onShare = {},
                 onDesktop = {},
@@ -143,6 +148,28 @@ class ScreensTest {
 
     @Test
     fun tabGridEnglishDark() = grid(rtl = false, dark = true)
+
+    private fun extensions(name: String, rtl: Boolean, dark: Boolean) {
+        Locale.setDefault(if (rtl) Locale("ar", "EG") else Locale.ENGLISH)
+        Userscripts.all.clear()
+        Userscripts.all.add(Userscript("1", if (rtl) "عرض أوسع للقراءة" else "Wide reading", "*://*.mada.net/*", "document-idle", true, "document.body.style.maxWidth='760px'"))
+        Userscripts.all.add(Userscript("2", if (rtl) "تنظيف يوتيوب" else "YouTube tidy", "*://*.youtube.com/*", "document-start", false, "/* */"))
+        CustomRules.domains.clear()
+        CustomRules.paths.clear()
+        repeat(214) { CustomRules.domains.add("ad" + it + ".example.com") }
+        repeat(6) { CustomRules.paths.add("cdn.example.net\t/ads") }
+        render(rtl, dark) { ExtensionsScreen(onDone = {}) }
+        Userscripts.all.clear()
+        CustomRules.domains.clear()
+        CustomRules.paths.clear()
+        println("snapshot: " + name)
+    }
+
+    @Test
+    fun extensionsArabicLight() = extensions("extensions-ar-light", rtl = true, dark = false)
+
+    @Test
+    fun extensionsEnglishDark() = extensions("extensions-en-dark", rtl = false, dark = true)
 
     private fun downloads(name: String, rtl: Boolean, dark: Boolean) {
         Locale.setDefault(if (rtl) Locale("ar", "EG") else Locale.ENGLISH)

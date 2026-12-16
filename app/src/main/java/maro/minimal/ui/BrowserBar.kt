@@ -181,9 +181,11 @@ private fun CollapsedContent(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            TabsGlyph(modifier = Modifier.size(11.dp), color = colors.textMuted)
-            Text(text = Fmt.number(tabCount), style = T.meta, color = colors.textMuted)
+        if (tabCount > 0) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                TabsGlyph(modifier = Modifier.size(11.dp), color = colors.textMuted)
+                Text(text = Fmt.number(tabCount), style = T.meta, color = colors.textMuted)
+            }
         }
         Box(Modifier.width(1.dp).height(13.dp).background(colors.hairline))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {

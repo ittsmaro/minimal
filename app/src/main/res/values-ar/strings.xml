@@ -100,4 +100,25 @@
     <string name="data_saver">توفير البيانات</string>
     <string name="data_saver_hint">مفيش صور على بيانات الموبايل. الواي فاي زي ما هو.</string>
     <string name="data_saver_site">صور الموقع ده</string>
+    <string name="extensions">الإضافات</string>
+    <string name="ext_userscripts">سكربتات المستخدم</string>
+    <string name="ext_add_script">أضف سكربت</string>
+    <string name="ext_no_scripts">مفيش سكربتات. الصق واحدًا وهو يشتغل على المواقع اللي يحددها.</string>
+    <string name="ext_delete">حذف</string>
+    <string name="ext_custom_rules">قائمتك</string>
+    <string name="ext_rules_count">%1$d نطاق، %2$d مسار</string>
+    <string name="ext_import">استيراد</string>
+    <string name="ext_import_hint">رابط القائمة</string>
+    <string name="ext_import_failed">مش قادر أقرأ القائمة دي.</string>
+    <string name="ext_rules_added">اتضاف %2$d قاعدة%1$s.</string>
+    <string name="ext_paste_list">الصق قائمة</string>
+    <string name="ext_paste_hint">قاعدة في كل سطر</string>
+    <string name="ext_paste_note">سطور الهوستس (0.0.0.0 example.com) أو صيغة أدبلوك (||example.com^) الاتنين شغالين.</string>
+    <string name="ext_clear_rules">امسح قائمتك</string>
+    <string name="ext_script_hint">الصق السكربت بالهيدر</string>
+    <string name="ext_match_hint">المطابقة، مثال *://*.example.com/*</string>
+    <string name="ext_add">إضافة</string>
+    <string name="ext_new_tabs_hint">التغييرات تظهر في التابات الجديدة.</string>
+    <string name="ext_at_start">في البداية</string>
+    <string name="ext_at_idle">بعد التحميل</string>
 </resources>

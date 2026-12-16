@@ -13,8 +13,8 @@ android {
         applicationId = "maro.minimal"
         minSdk = 29
         targetSdk = 34
-        versionCode = 15
-        versionName = "1.9.0"
+        versionCode = 16
+        versionName = "2.0.0"
         resourceConfigurations += listOf("ar", "en")
     }
 

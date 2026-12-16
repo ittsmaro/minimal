@@ -149,6 +149,10 @@ class BrowserTab(
         }
         // Cookie banners and the rest of the cosmetic rules must be in place before the
         // page paints, or he sees the banner and then sees it vanish.
+        val userStart = Userscripts.blob("document-start")
+        if (userStart.isNotEmpty() && WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+            runCatching { WebViewCompat.addDocumentStartJavaScript(webView, userStart, setOf("*")) }
+        }
         val css = Filters.cosmeticScript()
         if (css.isNotEmpty() && WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
             runCatching {
@@ -314,6 +318,8 @@ class BrowserTab(
         }
 
         override fun onPageFinished(view: WebView, u: String?) {
+            val idle = Userscripts.blob("document-idle")
+            if (idle.isNotEmpty()) runCatching { view.evaluateJavascript(idle, null) }
             injectCosmetics(view)
             url = u ?: url
             loading = false
@@ -347,7 +353,7 @@ class BrowserTab(
                 url = request.url?.toString().orEmpty(),
                 thirdParty = thirdParty,
             )
-            if (!Blocklist.isBlocked(host) && !filtered) return null
+            if (!Blocklist.isBlocked(host) && !filtered && !CustomRules.isBlocked(host, path)) return null
             blockedCounter.incrementAndGet()
             // An empty 200, not a 204: some pages treat a 204 on a script or image as a
             // failed load and retry in a loop. A zero-length 200 with the real content type

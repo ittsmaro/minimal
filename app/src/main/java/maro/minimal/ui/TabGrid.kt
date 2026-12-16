@@ -83,6 +83,7 @@ fun TabGrid(
     onHistory: () -> Unit,
     onBookmarks: () -> Unit,
     onSettings: () -> Unit,
+    onExtensions: () -> Unit,
     onPrivateTab: () -> Unit,
     onShare: () -> Unit,
     onDesktop: () -> Unit,
@@ -291,6 +292,12 @@ fun TabGrid(
                 style = T.meta,
                 color = colors.textMuted,
                 modifier = Modifier.clip(RoundedCornerShape(50)).clickable { onSettings() }.padding(horizontal = 10.dp, vertical = 8.dp),
+            )
+            Text(
+                text = stringResource(R.string.extensions),
+                style = T.meta,
+                color = colors.textMuted,
+                modifier = Modifier.clip(RoundedCornerShape(50)).clickable { onExtensions() }.padding(horizontal = 10.dp, vertical = 8.dp),
             )
             ActionText(stringResource(R.string.share)) { onShare() }
             ActionText(if (bookmarked) stringResource(R.string.bookmark_remove) else stringResource(R.string.bookmark_add)) { onBookmark() }
