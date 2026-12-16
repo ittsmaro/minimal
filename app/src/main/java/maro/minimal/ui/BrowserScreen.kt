@@ -115,6 +115,7 @@ fun BrowserScreen(vm: BrowserViewModel) {
     // so the page never gets squashed frame by frame as the IME comes up.
     val configuration = LocalConfiguration.current
     val pageHeight = remember { configuration.screenHeightDp.dp }
+    val wide = configuration.screenWidthDp >= 600
 
     val expand = remember { Animatable(0f) }
     LaunchedEffect(vm.mode) {
@@ -259,6 +260,7 @@ fun BrowserScreen(vm: BrowserViewModel) {
             Modifier
                 .fillMaxWidth()
                 .requiredHeight(pageHeight)
+                .padding(top = if (wide) 46.dp else 0.dp)
                 .graphicsLayer {
                     // The clip shows the page almost still while the bar grows: no visible
                     // margin appears at the edges and the brightness barely moves, so the
@@ -334,6 +336,19 @@ fun BrowserScreen(vm: BrowserViewModel) {
                 onReader = { vm.openReader(); vm.closeTabs() },
                 onDataSaverSite = { vm.toggleDataSaverForActiveSite() },
                 bookmarked = vm.isBookmarked(),
+            )
+        }
+
+        // Wide screens get a real tab strip instead of the pill's grid.
+        if (wide && vm.mode != Mode.Tabs && vm.mode != Mode.Downloads &&
+            vm.mode != Mode.History && vm.mode != Mode.Bookmarks && vm.mode != Mode.Settings
+        ) {
+            TabStrip(
+                tabs = vm.tabs,
+                activeId = vm.activeId,
+                onSelect = { vm.selectTab(it) },
+                onClose = { vm.closeTab(it) },
+                onNewTab = { vm.newTab() },
             )
         }
 
