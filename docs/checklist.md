@@ -57,21 +57,23 @@ shipped build (1.3.0). `[x]` done, `[~]` partial, `[ ]` not started.
 ## 6. Reading and media
 - [x] Forced dark on sites: algorithmic darkening plus real `setForceDark`, so a site with its
       own light theme is darkened too (1.6.0)
-- [ ] Reader mode with text-to-speech
+- [x] Reader mode with text-to-speech, using the system TTS engine (1.7.0)
 - [ ] Text reflow on zoom. Out of scope as asked: WebView has no reflow-on-zoom API. The
       nearest thing is laying the page out at device width, which changes how desktop sites
       look, so it is not worth doing silently.
-- [ ] Picture-in-picture for video
-- [ ] Background audio that survives the screen locking
+- [x] Picture-in-picture for video: leaving the app during fullscreen video puts it in a PiP window (1.7.0)
+- [~] Background audio: nothing pauses the WebView on the way out, so audio continues (1.7.0).
+      Whether it survives the screen locking needs his phone to confirm.
 - [x] Fullscreen video (`onShowCustomView` / `onHideCustomView`, system bars hidden) (1.5.0)
 
 ## 7. Privacy
 - [x] Private tabs (see phase 3)
-- [ ] Biometric lock on the app, covering private tabs
-- [ ] Auto-wipe on exit: history, cookies, cache, as an option
+- [x] App lock, using the device's own credential (PIN, pattern, password or the biometric
+      behind it), covering private tabs too (1.7.0)
+- [x] Auto-wipe on exit: history, cookies and cache cleared when he leaves, as an option (1.7.0)
 - [x] Camera, microphone and location permission handling from pages (`onPermissionRequest`
       and `onGeolocationPermissionsShowPrompt`, answered through the Android runtime permission) (1.5.0)
-- [ ] Clear browsing data screen
+- [x] Clear browsing data, in settings (1.7.0)
 
 ## 8. Performance
 - [x] Autoplay blocked by default (`mediaPlaybackRequiresUserGesture`)
