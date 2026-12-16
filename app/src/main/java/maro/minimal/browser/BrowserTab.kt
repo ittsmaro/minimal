@@ -24,15 +24,23 @@ import java.util.concurrent.atomic.AtomicInteger
  * The WebView keeps the tab's real back/forward stack, so switching tabs does not lose
  * where you were in a page.
  */
+/** What the tab grid needs to draw a tab, so the grid can also be rendered in a test. */
+interface TabLike {
+    val id: String
+    val title: String
+    val url: String
+    val snapshot: Bitmap?
+}
+
 class BrowserTab(
-    val id: String,
+    override val id: String,
     context: Context,
     private val onExternal: (String) -> Unit,
-) {
+) : TabLike {
 
-    var title by mutableStateOf("")
+    override var title by mutableStateOf("")
         internal set
-    var url by mutableStateOf("")
+    override var url by mutableStateOf("")
         internal set
     var progress by mutableStateOf(0f)
         internal set
@@ -46,7 +54,7 @@ class BrowserTab(
         internal set
     var isNewTab by mutableStateOf(true)
         internal set
-    var snapshot by mutableStateOf<Bitmap?>(null)
+    override var snapshot by mutableStateOf<Bitmap?>(null)
 
     internal val blockedCounter = AtomicInteger(0)
 

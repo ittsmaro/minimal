@@ -54,7 +54,7 @@ fun NewTabPage(
     val datePattern = stringResource(R.string.date_pattern)
 
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Spacer(Modifier.weight(0.9f))
+        Spacer(Modifier.weight(1.05f))
 
         Text(text = Fmt.clock(now, clockPattern), style = T.clock, color = colors.text)
         Spacer(Modifier.height(12.dp))
@@ -66,8 +66,8 @@ fun NewTabPage(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 26.dp)
-                .height(54.dp)
-                .clip(RoundedCornerShape(27.dp))
+                .height(44.dp)
+                .clip(RoundedCornerShape(22.dp))
                 .background(colors.field)
                 .clickable { onSearch() }
                 .padding(horizontal = 20.dp),
@@ -100,6 +100,6 @@ fun NewTabPage(
             }
         }
 
-        Spacer(Modifier.weight(1.1f))
+        Spacer(Modifier.weight(0.95f))
     }
 }

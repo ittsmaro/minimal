@@ -14,7 +14,10 @@ import androidx.compose.ui.unit.dp
 import app.cash.paparazzi.DeviceConfig
 import com.android.resources.Density
 import app.cash.paparazzi.Paparazzi
+import android.graphics.Bitmap
+import maro.minimal.browser.TabLike
 import maro.minimal.ui.BrowserBar
+import maro.minimal.ui.TabGrid
 import maro.minimal.ui.NewTabPage
 import maro.minimal.ui.theme.LocalMinimalColors
 import maro.minimal.ui.theme.MinimalTheme
@@ -91,6 +94,41 @@ class ScreensTest {
 
     @Test
     fun pillArabicDark() = pill(expanded = false, rtl = true, dark = true, name = "pill-ar-dark")
+
+    private class FakeTab(
+        override val id: String,
+        override val title: String,
+        override val url: String,
+    ) : TabLike {
+        override val snapshot: Bitmap? = null
+    }
+
+    private fun grid(rtl: Boolean, dark: Boolean) {
+        Locale.setDefault(if (rtl) Locale("ar", "EG") else Locale.ENGLISH)
+        val tabs = listOf(
+            FakeTab("1", if (rtl) "المدينة اللي تعلّمت أن تصمت" else "The city that learned to be quiet", "https://mada.net/article"),
+            FakeTab("2", if (rtl) "ثقافة — الجزيرة" else "Culture - Al Jazeera", "https://aljazeera.net/culture"),
+            FakeTab("3", if (rtl) "القاهرة — ويكيبيديا" else "Cairo - Wikipedia", "https://ar.wikipedia.org/wiki/Cairo"),
+            FakeTab("4", if (rtl) "وسط البلد — خرائط" else "Downtown - Maps", "https://maps.google.com"),
+        )
+        render(rtl, dark) {
+            TabGrid(
+                tabs = tabs,
+                activeId = "1",
+                onSelect = {},
+                onClose = {},
+                onNewTab = {},
+                onDone = {},
+                showImmediately = true,
+            )
+        }
+    }
+
+    @Test
+    fun tabGridArabic() = grid(rtl = true, dark = false)
+
+    @Test
+    fun tabGridEnglishDark() = grid(rtl = false, dark = true)
 
     @Test
     fun newTabArabic() {

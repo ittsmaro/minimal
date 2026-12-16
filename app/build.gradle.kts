@@ -13,8 +13,8 @@ android {
         applicationId = "maro.minimal"
         minSdk = 29
         targetSdk = 34
-        versionCode = 5
-        versionName = "1.0.4"
+        versionCode = 6
+        versionName = "1.0.5"
         resourceConfigurations += listOf("ar", "en")
     }
 
@@ -86,3 +86,7 @@ dependencies {
     testImplementation("androidx.compose.ui:ui-test-junit4")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
+
+// The baseline-profile compile is a long step with no effect on this build, and it is what
+// pushes the release build past the time the build process survives here.
+tasks.matching { it.name.contains("ArtProfile") }.configureEach { enabled = false }

@@ -60,7 +60,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import maro.minimal.R
-import maro.minimal.browser.BrowserTab
+import maro.minimal.browser.TabLike
 import maro.minimal.browser.Urls
 import maro.minimal.ui.theme.LocalMinimalColors
 import maro.minimal.ui.theme.Motion
@@ -73,12 +73,14 @@ import maro.minimal.ui.theme.T
  */
 @Composable
 fun TabGrid(
-    tabs: List<BrowserTab>,
+    tabs: List<TabLike>,
     activeId: String,
     onSelect: (String) -> Unit,
     onClose: (String) -> Unit,
     onNewTab: () -> Unit,
     onDone: () -> Unit,
+    /** Test seam: draw the cards at rest instead of waiting for the stagger. */
+    showImmediately: Boolean = false,
 ) {
     val colors = LocalMinimalColors.current
     val context = LocalContext.current
@@ -234,6 +236,7 @@ fun TabGrid(
                 TabCard(
                     tab = tab,
                     index = index,
+                    showImmediately = showImmediately,
                     active = tab.id == activeId,
                     onSelect = { onSelect(tab.id) },
                     onClose = { onClose(tab.id) },
@@ -298,8 +301,9 @@ fun TabGrid(
 
 @Composable
 private fun TabCard(
-    tab: BrowserTab,
+    tab: TabLike,
     index: Int,
+    showImmediately: Boolean = false,
     active: Boolean,
     onSelect: () -> Unit,
     onClose: () -> Unit,
@@ -312,8 +316,9 @@ private fun TabCard(
     val cardHeight = with(density) { 236.dp.toPx() }
     val rise = with(density) { 20.dp.toPx() }
 
-    var shown by remember(tab.id) { mutableStateOf(false) }
+    var shown by remember(tab.id) { mutableStateOf(showImmediately) }
     LaunchedEffect(tab.id) {
+        if (showImmediately) return@LaunchedEffect
         delay(index * Motion.CARD_STAGGER_MS.toLong())
         shown = true
     }

@@ -38,7 +38,7 @@ class ScreensArTest {
 
     @get:Rule
     val paparazzi = Paparazzi(
-        deviceConfig = DeviceConfig.PIXEL_5.copy(screenWidth = 1024, screenHeight = 2216, density = Density.XXHIGH, softButtons = false),
+        deviceConfig = DeviceConfig.PIXEL_5.copy(screenWidth = 1024, screenHeight = 2216, density = Density.XXHIGH, softButtons = false, locale = "ar-rEG"),
         theme = "android:Theme.Material.NoActionBar",
     )
 
