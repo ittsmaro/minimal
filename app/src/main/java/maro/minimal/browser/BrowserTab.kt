@@ -50,6 +50,11 @@ class BrowserTab(
     var findCount by mutableStateOf(0)
         internal set
 
+    /** A video playing fullscreen: the view the page handed us, or null. */
+    var customView by mutableStateOf<android.view.View?>(null)
+        internal set
+    private var customCallback: android.webkit.WebChromeClient.CustomViewCallback? = null
+
     override var title by mutableStateOf("")
         internal set
     override var url by mutableStateOf("")
@@ -388,6 +393,28 @@ class BrowserTab(
             val accept = params?.acceptTypes?.toList().orEmpty()
             val multiple = params?.mode == FileChooserParams.MODE_OPEN_MULTIPLE
             return FileChooser.ask(accept, multiple, callback)
+        }
+
+        override fun onShowCustomView(view: android.view.View?, callback: CustomViewCallback?) {
+            customCallback = callback
+            customView = view
+        }
+
+        override fun onHideCustomView() {
+            customView = null
+            runCatching { customCallback?.onCustomViewHidden() }
+            customCallback = null
+        }
+
+        override fun onPermissionRequest(request: android.webkit.PermissionRequest?) {
+            WebPermissions.ask(request)
+        }
+
+        override fun onGeolocationPermissionsShowPrompt(
+            origin: String?,
+            callback: android.webkit.GeolocationPermissions.Callback?,
+        ) {
+            WebPermissions.askGeolocation(origin, callback, true)
         }
 
         override fun onReceivedTitle(view: WebView?, t: String?) {

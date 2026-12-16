@@ -16,10 +16,11 @@ shipped build (1.3.0). `[x]` done, `[~]` partial, `[ ]` not started.
 - [x] Domain blocking (OISD Small + EasyList hosts, 125,603 domains)
 - [x] Path rules, third-party rules, `$popup`, `@@` exceptions, wildcards, `$domain=` scoping
 - [x] Cosmetic rules injected at document start, so a hidden element never flashes
-- [~] Cookie-consent banners: hidden only where a generic EasyList selector happens to match.
-      The dedicated cookie and annoyances lists are not shipped yet.
-- [~] "Open in app" overlays: same — covered only by generic cosmetic selectors
-- [ ] HTTPS-only mode with a warning instead of a silent insecure load
+- [x] Cookie-consent banners: EasyList Cookie shipped. 40,932 generic selectors plus 39,106
+      sites with their own rules, injected at document start and per site (1.4.0)
+- [x] "Open in app" overlays: EasyList Annoyances shipped in the same pass (1.4.0)
+- [x] HTTPS-only: every http navigation is tried over https first; http loads only for a host
+      that actually failed over https (1.4.0). No warning banner yet.
 
 ## 3. Navigation
 - [x] Visual tab switcher with page stills, staggered entry, swipe to close

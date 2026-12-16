@@ -32,6 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -60,6 +61,7 @@ import maro.minimal.R
 import maro.minimal.browser.BrowserTab
 import maro.minimal.browser.FileChooser
 import maro.minimal.browser.Store
+import maro.minimal.browser.WebPermissions
 import maro.minimal.browser.BrowserViewModel
 import maro.minimal.browser.BrowserViewModel.Mode
 import maro.minimal.ui.theme.LocalMinimalColors
@@ -93,6 +95,14 @@ fun BrowserScreen(vm: BrowserViewModel) {
             runCatching { filePicker.launch(FileChooser.intentFor(request)) }
                 .onFailure { FileChooser.deliver(emptyList()) }
         }
+    }
+
+    // A page asking for camera, microphone or location: Android asks him first.
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) { granted -> WebPermissions.deliver(granted) }
+    LaunchedEffect(Unit) {
+        WebPermissions.asks.collect { ask -> permissionLauncher.launch(ask.android) }
     }
 
     // Where downloads go. The system picker opens on Downloads by default.
@@ -196,6 +206,48 @@ fun BrowserScreen(vm: BrowserViewModel) {
             },
             containerColor = colors.surface,
         )
+    }
+
+    // A video going fullscreen: the page hands us its own view, so it gets the whole window.
+    val customView = active?.customView
+    if (customView != null) {
+        DisposableEffect(customView) {
+            runCatching {
+                val window = activity?.window
+                if (window != null) {
+                    val controller = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
+                    controller.systemBarsBehavior =
+                        androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                    controller.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+                }
+            }
+            onDispose {
+                runCatching {
+                    val window = activity?.window
+                    if (window != null) {
+                        androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
+                            .show(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+                    }
+                }
+            }
+        }
+        Box(Modifier.fillMaxSize().background(Color.Black)) {
+            AndroidView(
+                modifier = Modifier.fillMaxSize(),
+                factory = { ctx ->
+                    FrameLayout(ctx).also { host ->
+                        (customView.parent as? ViewGroup)?.removeView(customView)
+                        host.addView(
+                            customView,
+                            FrameLayout.LayoutParams(
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                            ),
+                        )
+                    }
+                },
+            )
+        }
     }
 
     Box(Modifier.fillMaxSize().background(colors.page)) {
