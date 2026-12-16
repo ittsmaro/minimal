@@ -55,10 +55,12 @@ shipped build (1.3.0). `[x]` done, `[~]` partial, `[ ]` not started.
 - [ ] Page translation
 
 ## 6. Reading and media
-- [~] Forced dark on sites: algorithmic darkening is on for pages that do not have their own
-      dark mode. A real force-dark for sites that do is not built.
+- [x] Forced dark on sites: algorithmic darkening plus real `setForceDark`, so a site with its
+      own light theme is darkened too (1.6.0)
 - [ ] Reader mode with text-to-speech
-- [ ] Text reflow on zoom
+- [ ] Text reflow on zoom. Out of scope as asked: WebView has no reflow-on-zoom API. The
+      nearest thing is laying the page out at device width, which changes how desktop sites
+      look, so it is not worth doing silently.
 - [ ] Picture-in-picture for video
 - [ ] Background audio that survives the screen locking
 - [x] Fullscreen video (`onShowCustomView` / `onHideCustomView`, system bars hidden) (1.5.0)
