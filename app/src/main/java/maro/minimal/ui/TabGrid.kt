@@ -88,6 +88,7 @@ fun TabGrid(
     onDesktop: () -> Unit,
     onBookmark: () -> Unit,
     onFind: () -> Unit,
+    onReader: () -> Unit,
     bookmarked: Boolean,
     /** Test seam: draw the cards at rest instead of waiting for the stagger. */
     showImmediately: Boolean = false,
@@ -294,6 +295,7 @@ fun TabGrid(
             ActionText(if (bookmarked) stringResource(R.string.bookmark_remove) else stringResource(R.string.bookmark_add)) { onBookmark() }
             ActionText(stringResource(R.string.desktop_site)) { onDesktop() }
             ActionText(stringResource(R.string.find_in_page)) { onFind() }
+            ActionText(stringResource(R.string.reader)) { onReader() }
             Text("·", style = T.meta, color = colors.textMuted)
             val loaded = Blocklist.size > 0 && Blocklist.selfCheckPassed
             Text(

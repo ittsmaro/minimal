@@ -42,6 +42,10 @@ object Store {
         private set
     var theme by mutableStateOf(ThemeChoice.System)
         private set
+    var lockEnabled by mutableStateOf(false)
+        private set
+    var wipeOnExit by mutableStateOf(false)
+        private set
 
     private var dir: File? = null
 
@@ -58,6 +62,8 @@ object Store {
             homepage = settings.optString("homepage", "")
             theme = ThemeChoice.entries.firstOrNull { it.name == settings.optString("theme") }
                 ?: ThemeChoice.System
+            lockEnabled = settings.optBoolean("lock", false)
+            wipeOnExit = settings.optBoolean("wipe", false)
         }
     }
 
@@ -138,11 +144,23 @@ object Store {
         saveSettings(context)
     }
 
+    fun setLock(context: Context, value: Boolean) {
+        lockEnabled = value
+        saveSettings(context)
+    }
+
+    fun setWipeOnExit(context: Context, value: Boolean) {
+        wipeOnExit = value
+        saveSettings(context)
+    }
+
     private fun saveSettings(context: Context) {
         val json = JSONObject()
             .put("engine", searchEngine.name)
             .put("homepage", homepage)
             .put("theme", theme.name)
+            .put("lock", lockEnabled)
+            .put("wipe", wipeOnExit)
         write(context, "settings.json", json)
     }
 

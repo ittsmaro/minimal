@@ -81,4 +81,20 @@
     <string name="find_in_page">دوّر في الصفحة</string>
     <string name="bookmark_add">أضف للمفضلة</string>
     <string name="bookmark_remove">شيل من المفضلة</string>
+    <string name="reader">وضع القراءة</string>
+    <string name="read_aloud">اقرأ بصوت عالي</string>
+    <string name="stop_reading">وقف</string>
+    <string name="reader_empty">الصفحة دي مفيهاش مقال يتقري.</string>
+    <string name="picture_in_picture">صورة داخل صورة</string>
+    <string name="locked_title">Minimal مقفول</string>
+    <string name="locked_hint">افتح بالرقم السري أو النمط أو البصمة.</string>
+    <string name="unlock">افتح</string>
+    <string name="app_lock">قفل التطبيق</string>
+    <string name="app_lock_hint">بيغطي التابات الخاصة كمان</string>
+    <string name="wipe_on_exit">مسح عند الخروج</string>
+    <string name="wipe_on_exit_hint">بيمسح السجل والكوكيز والكاش لما تسيب التطبيق</string>
+    <string name="clear_data">امسح بيانات التصفح</string>
+    <string name="clear_data_question">تمسح السجل والمفضلة والكوكيز والكاش؟</string>
+    <string name="on">مفعّل</string>
+    <string name="off">مقفول</string>
 </resources>

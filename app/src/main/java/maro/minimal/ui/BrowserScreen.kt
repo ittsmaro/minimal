@@ -60,6 +60,7 @@ import kotlinx.coroutines.delay
 import maro.minimal.R
 import maro.minimal.browser.BrowserTab
 import maro.minimal.browser.FileChooser
+import maro.minimal.browser.Reader
 import maro.minimal.browser.Store
 import maro.minimal.browser.WebPermissions
 import maro.minimal.browser.BrowserViewModel
@@ -158,6 +159,7 @@ fun BrowserScreen(vm: BrowserViewModel) {
             vm.mode == Mode.Address -> vm.closeAddress()
             vm.mode == Mode.Tabs -> vm.closeTabs()
             vm.mode == Mode.Downloads -> vm.closeDownloads()
+            vm.mode == Mode.Reader -> vm.closeReader()
             vm.mode == Mode.History || vm.mode == Mode.Bookmarks || vm.mode == Mode.Settings ->
                 vm.closeLibrary()
             vm.finding -> vm.closeFind()
@@ -329,6 +331,7 @@ fun BrowserScreen(vm: BrowserViewModel) {
                 onDesktop = { vm.toggleDesktop() },
                 onBookmark = { vm.toggleBookmark() },
                 onFind = { vm.openFind(); vm.closeTabs() },
+                onReader = { vm.openReader(); vm.closeTabs() },
                 bookmarked = vm.isBookmarked(),
             )
         }
@@ -393,6 +396,19 @@ fun BrowserScreen(vm: BrowserViewModel) {
             exit = fadeOut(tween(160)),
         ) {
             SettingsScreen(onDone = { vm.closeLibrary() })
+        }
+
+        // reader mode
+        AnimatedVisibility(
+            visible = vm.mode == Mode.Reader,
+            enter = fadeIn(tween(Motion.MORPH_MS)),
+            exit = fadeOut(tween(160)),
+        ) {
+            ReaderScreen(
+                title = vm.readerTitle,
+                text = vm.readerText,
+                onDone = { vm.closeReader() },
+            )
         }
 
         // the pill / address bar

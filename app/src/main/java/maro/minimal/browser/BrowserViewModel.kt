@@ -21,7 +21,7 @@ import maro.minimal.downloads.Downloads
  */
 class BrowserViewModel(app: Application) : AndroidViewModel(app) {
 
-    enum class Mode { Browsing, Address, Tabs, Downloads, History, Bookmarks, Settings }
+    enum class Mode { Browsing, Address, Tabs, Downloads, History, Bookmarks, Settings, Reader }
 
     /** A download the page asked for, waiting for him to say yes. */
     data class PendingDownload(
@@ -55,6 +55,11 @@ class BrowserViewModel(app: Application) : AndroidViewModel(app) {
     var finding by mutableStateOf(false)
         private set
     var desktop by mutableStateOf(false)
+        private set
+
+    var readerTitle by mutableStateOf("")
+        private set
+    var readerText by mutableStateOf("")
         private set
     var findQuery by mutableStateOf("")
         private set
@@ -242,6 +247,23 @@ class BrowserViewModel(app: Application) : AndroidViewModel(app) {
     fun toggleDesktop() {
         desktop = !desktop
         active?.setDesktop(desktop)
+    }
+
+    /** Pull the article out of the page and show it in our own type. */
+    fun openReader() {
+        val tab = active ?: return
+        tab.webView.evaluateJavascript(Reader.EXTRACT) { raw ->
+            val (title, text) = Reader.parse(raw)
+            readerTitle = title.ifBlank { tab.title }
+            readerText = text
+            mode = Mode.Reader
+        }
+    }
+
+    fun closeReader() {
+        mode = Mode.Browsing
+        readerText = ""
+        readerTitle = ""
     }
 
     fun openFind() {

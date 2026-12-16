@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -284,6 +285,84 @@ fun SettingsScreen(
                                 .padding(horizontal = 8.dp, vertical = 6.dp),
                         )
                     }
+                }
+            }
+            item {
+                SectionLabel(stringResource(R.string.app_lock))
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ChoiceChip(stringResource(R.string.on), Store.lockEnabled) {
+                        Store.setLock(context, true)
+                    }
+                    ChoiceChip(stringResource(R.string.off), !Store.lockEnabled) {
+                        Store.setLock(context, false)
+                    }
+                }
+                Spacer(Modifier.height(4.dp))
+                Text(stringResource(R.string.app_lock_hint), style = T.meta, color = colors.textMuted)
+            }
+            item {
+                SectionLabel(stringResource(R.string.wipe_on_exit))
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ChoiceChip(stringResource(R.string.on), Store.wipeOnExit) {
+                        Store.setWipeOnExit(context, true)
+                    }
+                    ChoiceChip(stringResource(R.string.off), !Store.wipeOnExit) {
+                        Store.setWipeOnExit(context, false)
+                    }
+                }
+                Spacer(Modifier.height(4.dp))
+                Text(stringResource(R.string.wipe_on_exit_hint), style = T.meta, color = colors.textMuted)
+            }
+            item {
+                var confirming by remember { mutableStateOf(false) }
+                Text(
+                    text = stringResource(R.string.clear_data),
+                    style = T.action,
+                    color = colors.clay,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(colors.field)
+                        .clickable { confirming = true }
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                )
+                if (confirming) {
+                    AlertDialog(
+                        onDismissRequest = { confirming = false },
+                        title = { Text(stringResource(R.string.clear_data), style = T.action, color = colors.text) },
+                        text = { Text(stringResource(R.string.clear_data_question), style = T.meta, color = colors.textMuted) },
+                        confirmButton = {
+                            Text(
+                                text = stringResource(R.string.clear_all),
+                                style = T.action,
+                                color = colors.clay,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(50))
+                                    .clickable {
+                                        Store.clearEverything(context)
+                                        runCatching {
+                                            android.webkit.CookieManager.getInstance().removeAllCookies(null)
+                                            android.webkit.WebStorage.getInstance().deleteAllData()
+                                        }
+                                        confirming = false
+                                    }
+                                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                            )
+                        },
+                        dismissButton = {
+                            Text(
+                                text = stringResource(R.string.cancel),
+                                style = T.action,
+                                color = colors.textMuted,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(50))
+                                    .clickable { confirming = false }
+                                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                            )
+                        },
+                        containerColor = colors.surface,
+                    )
                 }
             }
             item {

@@ -81,4 +81,20 @@
     <string name="find_in_page">Find in page</string>
     <string name="bookmark_add">Bookmark</string>
     <string name="bookmark_remove">Remove bookmark</string>
+    <string name="reader">Reader</string>
+    <string name="read_aloud">Read aloud</string>
+    <string name="stop_reading">Stop</string>
+    <string name="reader_empty">This page has no article to read.</string>
+    <string name="picture_in_picture">Picture in picture</string>
+    <string name="locked_title">Minimal is locked</string>
+    <string name="locked_hint">Unlock with your device PIN, pattern or fingerprint.</string>
+    <string name="unlock">Unlock</string>
+    <string name="app_lock">App lock</string>
+    <string name="app_lock_hint">Covers private tabs too</string>
+    <string name="wipe_on_exit">Wipe on exit</string>
+    <string name="wipe_on_exit_hint">Clears history, cookies and cache when you leave</string>
+    <string name="clear_data">Clear browsing data</string>
+    <string name="clear_data_question">Clear history, bookmarks, cookies and cache?</string>
+    <string name="on">On</string>
+    <string name="off">Off</string>
 </resources>

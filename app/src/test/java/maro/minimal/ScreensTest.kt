@@ -130,6 +130,7 @@ class ScreensTest {
                 onDesktop = {},
                 onBookmark = {},
                 onFind = {},
+                onReader = {},
                 bookmarked = false,
                 showImmediately = true,
             )
