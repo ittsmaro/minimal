@@ -33,6 +33,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,6 +59,7 @@ import kotlinx.coroutines.delay
 import maro.minimal.R
 import maro.minimal.browser.BrowserTab
 import maro.minimal.browser.FileChooser
+import maro.minimal.browser.Store
 import maro.minimal.browser.BrowserViewModel
 import maro.minimal.browser.BrowserViewModel.Mode
 import maro.minimal.ui.theme.LocalMinimalColors
@@ -71,6 +74,8 @@ fun BrowserScreen(vm: BrowserViewModel) {
     val keyboard = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
     val scope = rememberCoroutineScope()
+    var historyQuery by remember { mutableStateOf("") }
+    var bookmarksQuery by remember { mutableStateOf("") }
 
     // A page's file input, answered exactly once: the picked files, or null on cancel.
     val filePicker = rememberLauncherForActivityResult(
@@ -143,6 +148,9 @@ fun BrowserScreen(vm: BrowserViewModel) {
             vm.mode == Mode.Address -> vm.closeAddress()
             vm.mode == Mode.Tabs -> vm.closeTabs()
             vm.mode == Mode.Downloads -> vm.closeDownloads()
+            vm.mode == Mode.History || vm.mode == Mode.Bookmarks || vm.mode == Mode.Settings ->
+                vm.closeLibrary()
+            vm.finding -> vm.closeFind()
             active?.webView?.canGoBack() == true -> active.webView.goBack()
             vm.goToPreviousTab() -> Unit
             else -> activity?.finish()
@@ -261,6 +269,15 @@ fun BrowserScreen(vm: BrowserViewModel) {
                 onNewTab = { vm.newTab() },
                 onDone = { vm.closeTabs() },
                 onDownloads = { vm.openDownloads() },
+                onHistory = { vm.openHistory() },
+                onBookmarks = { vm.openBookmarks() },
+                onSettings = { vm.openSettings() },
+                onPrivateTab = { vm.newTab(private = true) },
+                onShare = { vm.shareActive() },
+                onDesktop = { vm.toggleDesktop() },
+                onBookmark = { vm.toggleBookmark() },
+                onFind = { vm.openFind(); vm.closeTabs() },
+                bookmarked = vm.isBookmarked(),
             )
         }
 
@@ -285,14 +302,65 @@ fun BrowserScreen(vm: BrowserViewModel) {
             )
         }
 
+        // history, bookmarks, settings
+        AnimatedVisibility(
+            visible = vm.mode == Mode.History,
+            enter = fadeIn(tween(Motion.MORPH_MS)),
+            exit = fadeOut(tween(160)),
+        ) {
+            HistoryScreen(
+                entries = Store.searchHistory(historyQuery),
+                query = historyQuery,
+                onQuery = { historyQuery = it },
+                onOpen = { vm.openInActive(it); vm.closeLibrary() },
+                onDelete = { vm.removeHistory(it) },
+                onClear = { vm.clearHistory() },
+                onDone = { vm.closeLibrary() },
+            )
+        }
+
+        AnimatedVisibility(
+            visible = vm.mode == Mode.Bookmarks,
+            enter = fadeIn(tween(Motion.MORPH_MS)),
+            exit = fadeOut(tween(160)),
+        ) {
+            BookmarksScreen(
+                items = Store.searchBookmarks(bookmarksQuery),
+                query = bookmarksQuery,
+                onQuery = { bookmarksQuery = it },
+                onOpen = { vm.openInActive(it); vm.closeLibrary() },
+                onDelete = { vm.removeBookmark(it) },
+                onClear = { vm.clearBookmarks() },
+                onDone = { vm.closeLibrary() },
+            )
+        }
+
+        AnimatedVisibility(
+            visible = vm.mode == Mode.Settings,
+            enter = fadeIn(tween(Motion.MORPH_MS)),
+            exit = fadeOut(tween(160)),
+        ) {
+            SettingsScreen(onDone = { vm.closeLibrary() })
+        }
+
         // the pill / address bar
         AnimatedVisibility(
-            visible = vm.mode != Mode.Tabs && vm.mode != Mode.Downloads,
+            visible = vm.mode == Mode.Browsing || vm.mode == Mode.Address,
             enter = fadeIn(tween(Motion.MORPH_MS)),
             exit = fadeOut(tween(160)),
             modifier = Modifier.align(Alignment.BottomCenter),
         ) {
             Column(Modifier.fillMaxWidth()) {
+                if (vm.finding) {
+                    FindBar(
+                        query = vm.findQuery,
+                        count = active?.findCount ?: 0,
+                        onQuery = { vm.updateFind(it) },
+                        onNext = { vm.findNext(true) },
+                        onPrevious = { vm.findNext(false) },
+                        onClose = { vm.closeFind() },
+                    )
+                }
                 BrowserBar(
                     expand = expand.value,
                     title = active?.title?.takeIf { it.isNotBlank() }

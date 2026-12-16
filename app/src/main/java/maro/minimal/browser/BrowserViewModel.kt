@@ -21,7 +21,7 @@ import maro.minimal.downloads.Downloads
  */
 class BrowserViewModel(app: Application) : AndroidViewModel(app) {
 
-    enum class Mode { Browsing, Address, Tabs, Downloads }
+    enum class Mode { Browsing, Address, Tabs, Downloads, History, Bookmarks, Settings }
 
     /** A download the page asked for, waiting for him to say yes. */
     data class PendingDownload(
@@ -51,9 +51,18 @@ class BrowserViewModel(app: Application) : AndroidViewModel(app) {
     var pendingDownload by mutableStateOf<PendingDownload?>(null)
         private set
 
+    /** The find bar, when it is open. */
+    var finding by mutableStateOf(false)
+        private set
+    var desktop by mutableStateOf(false)
+        private set
+    var findQuery by mutableStateOf("")
+        private set
+
     private var seq = 0
 
     init {
+        Store.init(getApplication())
         Downloads.init(getApplication())
         // A folder grant can be revoked between launches; drop it rather than failing every
         // download with a security exception.
@@ -81,13 +90,14 @@ class BrowserViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---- tabs ----
 
-    fun newTab(url: String? = null) {
-        val tab = BrowserTab("tab-${++seq}", getApplication(), ::openExternal)
+    fun newTab(url: String? = null, private: Boolean = false) {
+        val tab = BrowserTab("tab-${++seq}", getApplication(), ::openExternal, private)
         tab.onDownload = ::beginDownload
         tabs.add(tab)
         activeId = tab.id
         mode = Mode.Browsing
-        if (!url.isNullOrBlank()) loadWhenReady(tab, url)
+        val start = url ?: Store.homepage.takeIf { it.isNotBlank() }
+        if (!start.isNullOrBlank()) loadWhenReady(tab, start)
     }
 
     fun selectTab(id: String) {
@@ -99,7 +109,9 @@ class BrowserViewModel(app: Application) : AndroidViewModel(app) {
         val index = tabs.indexOfFirst { it.id == id }
         if (index < 0) return
         val tab = tabs.removeAt(index)
+        val wasPrivate = tab.private
         tab.destroy()
+        if (wasPrivate && tabs.none { it.private }) sweepPrivateData()
         if (tabs.isEmpty()) {
             newTab()
             return
@@ -183,6 +195,92 @@ class BrowserViewModel(app: Application) : AndroidViewModel(app) {
 
     fun closeTabs() {
         mode = Mode.Browsing
+    }
+
+    // ---- library and settings ----
+
+    fun openHistory() { mode = Mode.History }
+
+    fun openBookmarks() { mode = Mode.Bookmarks }
+
+    fun openSettings() { mode = Mode.Settings }
+
+    fun closeLibrary() { mode = Mode.Browsing }
+
+    fun clearHistory() = Store.clearHistory(getApplication())
+
+    fun removeHistory(url: String) = Store.removeHistory(getApplication(), url)
+
+    fun clearBookmarks() = Store.clearBookmarks(getApplication())
+
+    fun removeBookmark(url: String) = Store.removeBookmark(getApplication(), url)
+
+    fun toggleBookmark() {
+        val tab = active ?: return
+        if (!Urls.isWeb(tab.url)) return
+        Store.toggleBookmark(getApplication(), tab.url, tab.title)
+    }
+
+    fun isBookmarked(): Boolean = Store.isBookmarked(active?.url ?: "")
+
+    fun shareActive() {
+        val tab = active ?: return
+        if (!Urls.isWeb(tab.url)) return
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, tab.url)
+            putExtra(Intent.EXTRA_SUBJECT, tab.title)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        runCatching {
+            getApplication<Application>().startActivity(
+                Intent.createChooser(intent, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+        }
+    }
+
+    fun toggleDesktop() {
+        desktop = !desktop
+        active?.setDesktop(desktop)
+    }
+
+    fun openFind() {
+        finding = true
+    }
+
+    fun closeFind() {
+        finding = false
+        findQuery = ""
+        active?.clearFind()
+    }
+
+    fun updateFind(query: String) {
+        findQuery = query
+        active?.find(query)
+    }
+
+    fun findNext(forward: Boolean) {
+        active?.findNext(forward)
+    }
+
+    fun setSearchEngine(engine: SearchEngine) = Store.setSearchEngine(getApplication(), engine)
+
+    fun setHomepage(value: String) = Store.setHomepage(getApplication(), value)
+
+    fun setTheme(value: ThemeChoice) = Store.setTheme(getApplication(), value)
+
+    /**
+     * Private browsing on Android's WebView shares one data directory, so a private tab is
+     * made private by writing nothing and by wiping cookies and storage when the last
+     * private tab closes, rather than by pretending the directory is separate.
+     */
+    private fun sweepPrivateData() {
+        runCatching { android.webkit.CookieManager.getInstance().removeAllCookies(null) }
+        runCatching { android.webkit.CookieManager.getInstance().flush() }
+        runCatching { android.webkit.WebStorage.getInstance().deleteAllData() }
+        runCatching { android.webkit.WebViewDatabase.getInstance(getApplication()).clearFormData() }
+        runCatching { android.webkit.WebViewDatabase.getInstance(getApplication()).clearHttpAuthUsernamePassword() }
+        tabs.forEach { runCatching { it.webView.clearCache(true) } }
     }
 
     // ---- downloads ----
@@ -274,8 +372,10 @@ class BrowserViewModel(app: Application) : AndroidViewModel(app) {
 
     fun rememberVisit(title: String, url: String) {
         if (!Urls.isWeb(url)) return
+        if (active?.private == true) return
         val host = Urls.host(url)
         if (host.isEmpty()) return
+        Store.addHistory(getApplication(), url, title)
         val entry = Recent(title.ifBlank { host }, url)
         val existing = recents.indexOfFirst { Urls.host(it.url) == host }
         if (existing >= 0) recents[existing] = entry else recents.add(0, entry)

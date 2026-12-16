@@ -16,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.webkit.WebSettingsCompat
+import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import java.io.ByteArrayInputStream
 import java.util.concurrent.atomic.AtomicInteger
@@ -38,7 +39,16 @@ class BrowserTab(
     override val id: String,
     context: Context,
     private val onExternal: (String) -> Unit,
+    /** A private tab: no history, no cache, no storage written, cookies cleared on exit. */
+    val private: Boolean = false,
 ) : TabLike {
+
+    private val defaultUserAgent = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36 Minimal/1.0"
+    private val desktopUserAgent = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36 Minimal/1.0"
+
+    /** Matches for the find bar; 0 when nothing is being searched for. */
+    var findCount by mutableStateOf(0)
+        internal set
 
     override var title by mutableStateOf("")
         internal set
@@ -97,7 +107,13 @@ class BrowserTab(
         // No second window, ever: this is what kills window.open popups outright.
         s.setSupportMultipleWindows(false)
         s.javaScriptCanOpenWindowsAutomatically = false
-        s.userAgentString = s.userAgentString + " Minimal/1.0"
+        s.userAgentString = defaultUserAgent
+        if (private) {
+            // A private tab must not leave a trace on disk.
+            s.cacheMode = WebSettings.LOAD_NO_CACHE
+            s.databaseEnabled = false
+            s.domStorageEnabled = false
+        }
         webView.isVerticalScrollBarEnabled = false
         webView.isHorizontalScrollBarEnabled = false
         webView.webViewClient = Client()
@@ -105,6 +121,41 @@ class BrowserTab(
         webView.setDownloadListener { url, agent, disposition, mime, length ->
             onDownload?.invoke(url, agent, disposition ?: "", mime ?: "", length)
         }
+        webView.setFindListener { total, _, done ->
+            if (done) findCount = total
+        }
+        // Cookie banners and the rest of the cosmetic rules must be in place before the
+        // page paints, or he sees the banner and then sees it vanish.
+        val css = Filters.cosmeticScript()
+        if (css.isNotEmpty() && WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+            runCatching {
+                WebViewCompat.addDocumentStartJavaScript(webView, css, setOf("*"))
+            }
+        }
+    }
+
+    /** The desktop version of a site, or the phone one again. */
+    fun setDesktop(on: Boolean) {
+        webView.settings.userAgentString = if (on) desktopUserAgent else defaultUserAgent
+        if (!isNewTab) webView.reload()
+    }
+
+    fun find(query: String) {
+        if (query.isBlank()) {
+            webView.clearMatches()
+            findCount = 0
+            return
+        }
+        webView.findAllAsync(query)
+    }
+
+    fun findNext(forward: Boolean) {
+        webView.findNext(forward)
+    }
+
+    fun clearFind() {
+        webView.clearMatches()
+        findCount = 0
     }
 
     fun load(target: String) {

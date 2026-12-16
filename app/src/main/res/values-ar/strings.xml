@@ -60,4 +60,25 @@
     <string name="copy_link">انسخ اللينك</string>
     <string name="download_again">نزّله تاني</string>
     <string name="download_done">اتنزّل: %1$s</string>
+    <string name="history">السجل</string>
+    <string name="bookmarks">المفضلة</string>
+    <string name="settings">الإعدادات</string>
+    <string name="clear_all">امسح الكل</string>
+    <string name="nothing_here">مفيش حاجة هنا لسه.</string>
+    <string name="search_history">دوّر في السجل</string>
+    <string name="search_bookmarks">دوّر في المفضلة</string>
+    <string name="search_engine">محرك البحث</string>
+    <string name="homepage">الصفحة الرئيسية</string>
+    <string name="homepage_hint">سيبها فاضية لتاب جديد فاضي</string>
+    <string name="theme">المظهر</string>
+    <string name="theme_system">حسب النظام</string>
+    <string name="theme_light">فاتح</string>
+    <string name="theme_dark">غامق</string>
+    <string name="save">حفظ</string>
+    <string name="share">شارك</string>
+    <string name="desktop_site">نسخة الكمبيوتر</string>
+    <string name="private_tab">تاب خاص</string>
+    <string name="find_in_page">دوّر في الصفحة</string>
+    <string name="bookmark_add">أضف للمفضلة</string>
+    <string name="bookmark_remove">شيل من المفضلة</string>
 </resources>

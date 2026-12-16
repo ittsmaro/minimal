@@ -122,6 +122,15 @@ class ScreensTest {
                 onNewTab = {},
                 onDone = {},
                 onDownloads = {},
+                onHistory = {},
+                onBookmarks = {},
+                onSettings = {},
+                onPrivateTab = {},
+                onShare = {},
+                onDesktop = {},
+                onBookmark = {},
+                onFind = {},
+                bookmarked = false,
                 showImmediately = true,
             )
         }

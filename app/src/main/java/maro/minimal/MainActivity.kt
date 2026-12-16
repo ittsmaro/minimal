@@ -5,7 +5,10 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
+import androidx.compose.foundation.isSystemInDarkTheme
 import maro.minimal.browser.BrowserViewModel
+import maro.minimal.browser.Store
+import maro.minimal.browser.ThemeChoice
 import maro.minimal.ui.BrowserScreen
 import maro.minimal.ui.theme.MinimalTheme
 
@@ -16,7 +19,13 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MinimalTheme {
+            MinimalTheme(
+                dark = when (Store.theme) {
+                    ThemeChoice.System -> isSystemInDarkTheme()
+                    ThemeChoice.Light -> false
+                    ThemeChoice.Dark -> true
+                },
+            ) {
                 BrowserScreen(browser)
             }
         }

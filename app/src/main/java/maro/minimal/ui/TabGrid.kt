@@ -80,6 +80,15 @@ fun TabGrid(
     onNewTab: () -> Unit,
     onDone: () -> Unit,
     onDownloads: () -> Unit,
+    onHistory: () -> Unit,
+    onBookmarks: () -> Unit,
+    onSettings: () -> Unit,
+    onPrivateTab: () -> Unit,
+    onShare: () -> Unit,
+    onDesktop: () -> Unit,
+    onBookmark: () -> Unit,
+    onFind: () -> Unit,
+    bookmarked: Boolean,
     /** Test seam: draw the cards at rest instead of waiting for the stagger. */
     showImmediately: Boolean = false,
 ) {
@@ -263,6 +272,29 @@ fun TabGrid(
                     .padding(horizontal = 12.dp, vertical = 8.dp),
             )
             Text("·", style = T.meta, color = colors.textMuted)
+            Text(
+                text = stringResource(R.string.history),
+                style = T.meta,
+                color = colors.textMuted,
+                modifier = Modifier.clip(RoundedCornerShape(50)).clickable { onHistory() }.padding(horizontal = 10.dp, vertical = 8.dp),
+            )
+            Text(
+                text = stringResource(R.string.bookmarks),
+                style = T.meta,
+                color = colors.textMuted,
+                modifier = Modifier.clip(RoundedCornerShape(50)).clickable { onBookmarks() }.padding(horizontal = 10.dp, vertical = 8.dp),
+            )
+            Text(
+                text = stringResource(R.string.settings),
+                style = T.meta,
+                color = colors.textMuted,
+                modifier = Modifier.clip(RoundedCornerShape(50)).clickable { onSettings() }.padding(horizontal = 10.dp, vertical = 8.dp),
+            )
+            ActionText(stringResource(R.string.share)) { onShare() }
+            ActionText(if (bookmarked) stringResource(R.string.bookmark_remove) else stringResource(R.string.bookmark_add)) { onBookmark() }
+            ActionText(stringResource(R.string.desktop_site)) { onDesktop() }
+            ActionText(stringResource(R.string.find_in_page)) { onFind() }
+            Text("·", style = T.meta, color = colors.textMuted)
             val loaded = Blocklist.size > 0 && Blocklist.selfCheckPassed
             Text(
                 text = if (loaded) {
@@ -435,4 +467,18 @@ private fun TabCard(
             }
         }
     }
+}
+
+@Composable
+private fun ActionText(text: String, onClick: () -> Unit) {
+    val colors = LocalMinimalColors.current
+    Text(
+        text = text,
+        style = T.meta,
+        color = colors.textMuted,
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .clickable { onClick() }
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+    )
 }

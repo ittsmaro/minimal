@@ -5,7 +5,7 @@ import java.net.URLEncoder
 
 object Urls {
 
-    private const val SEARCH = "https://www.google.com/search?q="
+    private val SEARCH get() = Store.searchEngine.url
 
     /** What the address bar shows: no scheme, no "www.". */
     fun display(url: String): String = url
