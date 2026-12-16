@@ -1,7 +1,7 @@
 # Minimal — the consolidated checklist
 
 Every feature from his four screenshots, grouped by the ten phases. Status is against the
-shipped build (1.3.0). `[x]` done, `[~]` partial, `[ ]` not started.
+shipped build (2.0.0). `[x]` done, `[~]` partial, `[ ]` not started.
 
 ## 1. Foundation
 - [x] Kotlin + Jetpack Compose shell, one WebView per tab
@@ -83,11 +83,22 @@ shipped build (1.3.0). `[x]` done, `[~]` partial, `[ ]` not started.
 ## 9. Tablet
 - [~] `resizeableActivity` is on, so the window resizes instead of letterboxing
 - [x] Tab strip instead of the pill on wide screens (600dp and up) (1.9.0)
-- [ ] Sidebar layout for tablets and foldables: the strip is in, a side rail is not
+- [x] The pill drops its tab button while the strip is showing, so the same control is not
+      on screen twice (2.0.0)
+- [ ] Sidebar layout for tablets and foldables: not built by choice. The strip already uses
+      the extra width, and a second rail would fight it for the same edge.
 
 ## 10. Extensions
-- [ ] Userscript engine: `@match`, `@include`, `@grant`, `@run-at` document-start and document-idle
-- [ ] Custom blocklists: import his own domains and rules, and disable built-in lists
+- [x] Userscript engine: `@match` / `@include` decide where a script runs, `@run-at` picks
+      document-start (registered through `addDocumentStartJavaScript`) or document-idle;
+      `@exclude` is honoured, and `@grant` is read but a userscript cannot be handed elevated
+      access, so it runs with the page's own permissions (2.0.0). A script added, switched off
+      or deleted takes effect in new tabs.
+- [x] Extensions screen: each installed script with its match and run point, an on/off switch
+      and delete (2.0.0)
+- [~] Custom blocklists: his own list by URL or pasted, hosts lines and Adblock lines, wildcard
+      path rules, merged into the same blocking path as the built-in lists (2.0.0). Switching a
+      built-in list off is not built: the built-in ruleset ships as one asset.
 
 ## Out of scope, agreed with him
 - A custom rendering engine (bundling Chromium: a 200 MB app)
@@ -98,3 +109,5 @@ shipped build (1.3.0). `[x]` done, `[~]` partial, `[ ]` not started.
 - No test can prove how the motion feels, or that a real download lands in the folder he
   picked; both need his phone.
 - R8 is off: the release build does not finish inside the build environment here.
+- A userscript's timing and a third-party blocklist's real effect both depend on the site and
+  the list; they need his phone to confirm on the sites he actually uses.
