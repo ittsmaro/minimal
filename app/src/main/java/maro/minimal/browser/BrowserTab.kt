@@ -50,6 +50,12 @@ class BrowserTab(
 
     internal val blockedCounter = AtomicInteger(0)
 
+    /** The host of the page itself, for third-party rules and for the popup check. */
+    @Volatile private var pageHost: String = ""
+
+    /** When he last tapped something on this tab, so a redirect can be told from a hijack. */
+    @Volatile private var lastGestureAt: Long = 0L
+
     val webView: WebView = WebView(context)
 
     init {
@@ -75,6 +81,9 @@ class BrowserTab(
         if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
             WebSettingsCompat.setAlgorithmicDarkeningAllowed(s, true)
         }
+        // No second window, ever: this is what kills window.open popups outright.
+        s.setSupportMultipleWindows(false)
+        s.javaScriptCanOpenWindowsAutomatically = false
         s.userAgentString = s.userAgentString + " Minimal/1.0"
         webView.isVerticalScrollBarEnabled = false
         webView.isHorizontalScrollBarEnabled = false
@@ -166,6 +175,7 @@ class BrowserTab(
 
         override fun onPageStarted(view: WebView, u: String?, favicon: Bitmap?) {
             url = u ?: url
+            u?.let { runCatching { android.net.Uri.parse(it).host }.getOrNull() }?.let { pageHost = it }
             loading = true
             progress = 0f
             blockedCounter.set(0)
@@ -200,7 +210,8 @@ class BrowserTab(
             if (request.isForMainFrame) return null
             val host = request.url?.host ?: return null
             val path = request.url?.path
-            if (!Blocklist.isBlocked(host) && !Filters.shouldBlockPath(host, path)) return null
+            val thirdParty = pageHost.isNotEmpty() && !Popups.sameSite(host, pageHost)
+            if (!Blocklist.isBlocked(host) && !Filters.shouldBlockPath(host, path, thirdParty)) return null
             blockedCounter.incrementAndGet()
             // An empty 200, not a 204: some pages treat a 204 on a script or image as a
             // failed load and retry in a loop. A zero-length 200 with the real content type
@@ -216,14 +227,33 @@ class BrowserTab(
         }
 
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-            val scheme = request.url?.scheme?.lowercase() ?: return false
-            return when (scheme) {
-                "http", "https", "about", "data", "javascript" -> false
-                else -> {
-                    onExternal(request.url.toString())
-                    true
-                }
+            val target = request.url ?: return false
+            val scheme = target.scheme?.lowercase() ?: return false
+            if (scheme !in setOf("http", "https", "about", "data", "javascript")) {
+                onExternal(target.toString())
+                return true
             }
+            val now = System.currentTimeMillis()
+            val gesture = request.hasGesture()
+            if (gesture) lastGestureAt = now
+            if (!request.isForMainFrame) return false
+
+            val to = target.host.orEmpty()
+            val from = pageHost.ifBlank {
+                runCatching { android.net.Uri.parse(view.url.orEmpty()).host }.getOrNull().orEmpty()
+            }
+            val popupRule = Filters.isPopup(to, target.path)
+            if (Popups.shouldBlock(from, to, gesture, lastGestureAt, now, popupRule)) {
+                Popups.record(
+                    from.ifBlank { "?" },
+                    to + (target.path ?: ""),
+                    if (popupRule) "popup rule" else "script navigation",
+                )
+                blockedCounter.incrementAndGet()
+                blocked = blockedCounter.get()
+                return true
+            }
+            return false
         }
     }
 

@@ -8,6 +8,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -74,7 +75,7 @@ fun BrowserScreen(vm: BrowserViewModel) {
     LaunchedEffect(vm.mode) {
         expand.animateTo(
             targetValue = if (vm.mode == Mode.Address) 1f else 0f,
-            animationSpec = Motion.surface(),
+            animationSpec = Motion.morph(),
         )
     }
 
@@ -127,7 +128,10 @@ fun BrowserScreen(vm: BrowserViewModel) {
                 .fillMaxWidth()
                 .requiredHeight(pageHeight)
                 .graphicsLayer {
-                    val s = 1f - 0.055f * expand.value
+                    // The clip shows the page almost still while the bar grows: no visible
+                    // margin appears at the edges and the brightness barely moves, so the
+                    // scale and dim are kept to that small step and ride the same curve.
+                    val s = 1f - 0.012f * expand.value
                     scaleX = s
                     scaleY = s
                     transformOrigin = TransformOrigin(0.5f, 0.42f)
@@ -147,7 +151,7 @@ fun BrowserScreen(vm: BrowserViewModel) {
         }
 
         // dim behind the expanded bar
-        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.18f * expand.value)))
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.07f * expand.value)))
 
         // page progress
         if (active != null && active.loading) {
@@ -168,15 +172,15 @@ fun BrowserScreen(vm: BrowserViewModel) {
         // tab grid
         AnimatedVisibility(
             visible = vm.mode == Mode.Tabs,
-            enter = fadeIn(Motion.surface()) +
+            enter = fadeIn(tween(Motion.MORPH_MS)) +
                 scaleIn(
                     initialScale = 0.985f,
-                    animationSpec = Motion.entrance(),
+                    animationSpec = tween(Motion.MORPH_MS),
                 ),
-            exit = fadeOut(Motion.exit()) +
+            exit = fadeOut(tween(160)) +
                 scaleOut(
                     targetScale = 0.99f,
-                    animationSpec = Motion.exit(),
+                    animationSpec = tween(160),
                 ),
         ) {
             TabGrid(
@@ -192,8 +196,8 @@ fun BrowserScreen(vm: BrowserViewModel) {
         // the pill / address bar
         AnimatedVisibility(
             visible = vm.mode != Mode.Tabs,
-            enter = fadeIn(Motion.entrance()),
-            exit = fadeOut(Motion.exit()),
+            enter = fadeIn(tween(Motion.MORPH_MS)),
+            exit = fadeOut(tween(160)),
             modifier = Modifier.align(Alignment.BottomCenter),
         ) {
             Column(Modifier.fillMaxWidth()) {

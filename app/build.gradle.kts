@@ -13,13 +13,17 @@ android {
         applicationId = "maro.minimal"
         minSdk = 29
         targetSdk = 34
-        versionCode = 4
-        versionName = "1.0.3"
+        versionCode = 5
+        versionName = "1.0.4"
         resourceConfigurations += listOf("ar", "en")
     }
 
     buildTypes {
         release {
+            // R8 is off for this build: it needs more than two minutes of wall clock in the
+            // build environment here and the process is killed before it finishes, so the
+            // APK that ships is one that was actually produced and inspected. The size work
+            // in 1.0.4 is the font trim (four unused weights) instead.
             isMinifyEnabled = false
             isShrinkResources = false
             // First version ships debug-signed so it installs without a private key.

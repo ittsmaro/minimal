@@ -314,12 +314,12 @@ private fun TabCard(
 
     var shown by remember(tab.id) { mutableStateOf(false) }
     LaunchedEffect(tab.id) {
-        delay(index * 80L)
+        delay(index * Motion.CARD_STAGGER_MS.toLong())
         shown = true
     }
     val appear by animateFloatAsState(
         targetValue = if (shown) 1f else 0f,
-        animationSpec = Motion.entrance(),
+        animationSpec = Motion.card(),
         label = "cardAppear",
     )
     val drag = remember { Animatable(0f) }

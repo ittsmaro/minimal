@@ -27,9 +27,23 @@ object Filters {
 
     private const val TAG = "Filters"
     private const val PATHS = "block.paths"
+    private const val PATHS3 = "block.paths3"
+    private const val POPUP = "block.popup"
     private const val COSMETIC = "block.cosmetic"
 
     @Volatile private var hostPaths: Map<String, Array<String>> = emptyMap()
+
+    /** `$third-party` path rules: only checked when the request is not from the page's own site. */
+    @Volatile private var hostPathsThird: Map<String, Array<String>> = emptyMap()
+
+    /** `$popup` rules: the URLs that must never open as a navigation. */
+    @Volatile private var popupHosts: Map<String, Array<String>> = emptyMap()
+
+    @Volatile var thirdPartyRuleCount: Int = 0
+        private set
+
+    @Volatile var popupRuleCount: Int = 0
+        private set
 
     @Volatile var pathRuleCount: Int = 0
         private set
@@ -59,6 +73,11 @@ object Filters {
             hostPaths = map.mapValues { it.value.toTypedArray() }
             pathRuleCount = hostPaths.values.sumOf { it.size }
 
+            hostPathsThird = read(context, PATHS3)
+            thirdPartyRuleCount = hostPathsThird.values.sumOf { it.size }
+            popupHosts = read(context, POPUP)
+            popupRuleCount = popupHosts.values.sumOf { it.size }
+
             val css = context.assets.open(COSMETIC).use { GZIPInputStream(it) }
                 .bufferedReader().readText()
             selectorCount = css.count { it == ',' } + css.count { it == '{' }
@@ -71,8 +90,40 @@ object Filters {
         }
     }
 
+    private fun readStream(stream: java.io.InputStream?): Map<String, Array<String>> {
+        if (stream == null) return emptyMap()
+        val map = HashMap<String, MutableList<String>>(256)
+        stream.bufferedReader().useLines { lines ->
+            for (line in lines) {
+                val tab = line.indexOf('\t')
+                if (tab < 0) continue
+                map.getOrPut(line.substring(0, tab)) { ArrayList(2) }.add(line.substring(tab + 1))
+            }
+        }
+        return map.mapValues { it.value.toTypedArray() }
+    }
+
+    private fun read(context: Context, asset: String): Map<String, Array<String>> {
+        val map = HashMap<String, MutableList<String>>(256)
+        runCatching {
+            context.assets.open(asset).use { GZIPInputStream(it) }.bufferedReader().useLines { lines ->
+                for (line in lines) {
+                    val tab = line.indexOf('\t')
+                    if (tab < 0) continue
+                    map.getOrPut(line.substring(0, tab)) { ArrayList(2) }.add(line.substring(tab + 1))
+                }
+            }
+        }
+        return map.mapValues { it.value.toTypedArray() }
+    }
+
     /** Test seam: load from streams instead of assets. */
-    fun loadFrom(paths: java.io.InputStream, cosmetic: java.io.InputStream) {
+    fun loadFrom(
+        paths: java.io.InputStream,
+        cosmetic: java.io.InputStream,
+        popup: java.io.InputStream? = null,
+        thirdParty: java.io.InputStream? = null,
+    ) {
         val map = HashMap<String, MutableList<String>>()
         paths.bufferedReader().useLines { lines ->
             for (line in lines) {
@@ -83,6 +134,11 @@ object Filters {
         }
         hostPaths = map.mapValues { it.value.toTypedArray() }
         pathRuleCount = hostPaths.values.sumOf { it.size }
+
+        popupHosts = readStream(popup)
+        popupRuleCount = popupHosts.values.sumOf { it.size }
+        hostPathsThird = readStream(thirdParty)
+        thirdPartyRuleCount = hostPathsThird.values.sumOf { it.size }
         val css = cosmetic.bufferedReader().readText()
         selectorCount = css.count { it == ',' } + css.count { it == '{' }
         cosmeticJs = buildJs(css)
@@ -90,15 +146,41 @@ object Filters {
     }
 
     /** Host-anchored path rules: `||example.com/ads/` blocks that path on that host. */
-    fun shouldBlockPath(host: String, path: String?): Boolean {
-        val map = hostPaths
-        if (map.isEmpty() || path.isNullOrEmpty()) return false
+    fun shouldBlockPath(host: String, path: String?, thirdParty: Boolean = false): Boolean {
+        if (matches(hostPaths, host, path)) return true
+        return thirdParty && matches(hostPathsThird, host, path, allowEmptyPath = true)
+    }
+
+    /** `$popup`: this host and path must never become a navigation. */
+    fun isPopup(host: String?, path: String?): Boolean {
+        val h = host ?: return false
+        return matches(popupHosts, h, path, allowEmptyPath = true)
+    }
+
+    /**
+     * Walks the host and its parent domains, because `||example.com` covers
+     * ads.example.com too. An empty path rule means the whole host.
+     */
+    private fun matches(
+        map: Map<String, Array<String>>,
+        host: String,
+        path: String?,
+        allowEmptyPath: Boolean = false,
+    ): Boolean {
+        if (map.isEmpty()) return false
         val h = host.lowercase()
+        if (h.isEmpty()) return false
         var from = 0
         while (true) {
             val rules = map[h.substring(from)]
             if (rules != null) {
-                for (rule in rules) if (path.contains(rule)) return true
+                for (rule in rules) {
+                    if (rule.isEmpty()) {
+                        if (allowEmptyPath) return true
+                    } else if (path != null && path.contains(rule)) {
+                        return true
+                    }
+                }
             }
             val dot = h.indexOf('.', from)
             if (dot < 0) return false
@@ -133,6 +215,8 @@ object Filters {
     fun diagnosticsText(): String = buildString {
         appendLine("EasyList filters")
         appendLine("path rules: $pathRuleCount")
+        appendLine("third-party path rules: $thirdPartyRuleCount")
+        appendLine("popup rules: $popupRuleCount")
         appendLine("cosmetic selectors: $selectorCount")
         appendLine("loaded: $ready")
         appendLine("error: ${lastError.ifEmpty { "none" }}")
