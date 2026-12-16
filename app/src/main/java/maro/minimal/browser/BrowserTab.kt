@@ -227,7 +227,14 @@ class BrowserTab(
             val host = request.url?.host ?: return null
             val path = request.url?.path
             val thirdParty = pageHost.isNotEmpty() && !Popups.sameSite(host, pageHost)
-            if (!Blocklist.isBlocked(host) && !Filters.shouldBlockPath(host, path, thirdParty)) return null
+            val filtered = Filters.shouldBlockRequest(
+                host = host,
+                path = path,
+                pageHost = pageHost,
+                url = request.url?.toString().orEmpty(),
+                thirdParty = thirdParty,
+            )
+            if (!Blocklist.isBlocked(host) && !filtered) return null
             blockedCounter.incrementAndGet()
             // An empty 200, not a 204: some pages treat a 204 on a script or image as a
             // failed load and retry in a loop. A zero-length 200 with the real content type

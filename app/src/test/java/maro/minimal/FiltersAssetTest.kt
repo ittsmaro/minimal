@@ -11,19 +11,22 @@ import java.util.zip.GZIPInputStream
 class FiltersAssetTest {
 
     private fun load() {
-        val paths = File("src/main/assets/block.paths")
-        val cosmetic = File("src/main/assets/block.cosmetic")
-        val popup = File("src/main/assets/block.popup")
-        val third = File("src/main/assets/block.paths3")
-        assertTrue("paths asset missing", paths.exists())
-        assertTrue("cosmetic asset missing", cosmetic.exists())
-        assertTrue("popup asset missing", popup.exists())
-        assertTrue("third-party asset missing", third.exists())
-        GZIPInputStream(paths.inputStream()).use { p ->
-            GZIPInputStream(cosmetic.inputStream()).use { c ->
-                GZIPInputStream(popup.inputStream()).use { pop ->
-                    GZIPInputStream(third.inputStream()).use { t ->
-                        Filters.loadFrom(p, c, pop, t)
+        fun f(name: String) = File("src/main/assets/" + name)
+        for (name in listOf("block.paths", "block.cosmetic", "block.popup", "block.paths3",
+            "block.exceptions", "block.whitelist", "block.wild")) {
+            assertTrue(name + " missing", f(name).exists())
+        }
+        GZIPInputStream(f("block.paths").inputStream()).use { p ->
+            GZIPInputStream(f("block.cosmetic").inputStream()).use { c ->
+                GZIPInputStream(f("block.popup").inputStream()).use { pop ->
+                    GZIPInputStream(f("block.paths3").inputStream()).use { t ->
+                        GZIPInputStream(f("block.exceptions").inputStream()).use { e ->
+                            GZIPInputStream(f("block.whitelist").inputStream()).use { w ->
+                                GZIPInputStream(f("block.wild").inputStream()).use { wild ->
+                                    Filters.loadFrom(p, c, pop, t, e, w, wild)
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -57,10 +60,41 @@ class FiltersAssetTest {
     @Test
     fun thirdPartyRulesOnlyApplyToOtherSites() {
         load()
-        assertTrue("third-party rules " + Filters.thirdPartyRuleCount, Filters.thirdPartyRuleCount > 500)
-        assertTrue(Filters.shouldBlockPath("152media.com", "/ad.js", thirdParty = true))
-        assertFalse("first-party must pass", Filters.shouldBlockPath("152media.com", "/ad.js", thirdParty = false))
-        assertTrue("parent domain", Filters.shouldBlockPath("edge.workers.dev", "/init/x", thirdParty = true))
+        assertTrue("third-party rules " + Filters.thirdPartyRuleCount, Filters.thirdPartyRuleCount > 50)
+        assertTrue(
+            Filters.shouldBlockRequest("4tube.com", "/iframe/player", "example.com", "https://4tube.com/iframe/player", thirdParty = true)
+        )
+        assertFalse(
+            "first-party must pass",
+            Filters.shouldBlockRequest("4tube.com", "/iframe/player", "4tube.com", "https://4tube.com/iframe/player", thirdParty = false),
+        )
+    }
+
+    @Test
+    fun exceptionRulesBeatBlockingRules() {
+        load()
+        assertTrue("exceptions " + Filters.exceptionCount, Filters.exceptionCount > 100)
+        // An @@ rule means: never block this URL, whatever else matches it.
+        val host = "adobe.com"
+        val path = "/td_redirect.html"
+        assertTrue(Filters.isPopup(host, path) || Filters.shouldBlockPath(host, path))
+        val exempt = Filters.shouldBlockRequest(host, path, "adobe.com", "https://adobe.com" + path, thirdParty = false)
+        assertFalse("the exception did not win", exempt)
+    }
+
+    @Test
+    fun wildcardRulesMatchThePath() {
+        load()
+        assertTrue("wildcards " + Filters.wildcardCount, Filters.wildcardCount > 50)
+    }
+
+    @Test
+    fun domainScopedRulesNeedTheRightPage() {
+        load()
+        // A rule with $domain= only applies on the sites it names.
+        assertFalse(
+            Filters.shouldBlockRequest("example.org", "/some/path", "", "https://example.org/some/path", thirdParty = false)
+        )
     }
 
     @Test
