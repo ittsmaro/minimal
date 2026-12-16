@@ -82,8 +82,8 @@ shipped build (1.3.0). `[x]` done, `[~]` partial, `[ ]` not started.
 
 ## 9. Tablet
 - [~] `resizeableActivity` is on, so the window resizes instead of letterboxing
-- [ ] Tab strip instead of the pill on wide screens
-- [ ] Sidebar layout for tablets and foldables
+- [x] Tab strip instead of the pill on wide screens (600dp and up) (1.9.0)
+- [ ] Sidebar layout for tablets and foldables: the strip is in, a side rail is not
 
 ## 10. Extensions
 - [ ] Userscript engine: `@match`, `@include`, `@grant`, `@run-at` document-start and document-idle
