@@ -79,6 +79,9 @@ class BrowserTab(
     /** When he last tapped something on this tab, so a redirect can be told from a hijack. */
     @Volatile private var lastGestureAt: Long = 0L
 
+    /** Hosts where https did not answer, so the http address is tried once and then kept. */
+    private val httpsFailed = java.util.Collections.synchronizedSet(HashSet<String>())
+
     val webView: WebView = WebView(context)
 
     init {
@@ -160,7 +163,19 @@ class BrowserTab(
 
     fun load(target: String) {
         isNewTab = false
-        webView.loadUrl(target)
+        webView.loadUrl(upgrade(target))
+    }
+
+    /**
+     * HTTPS-only, the honest version: every http navigation is tried over https first, and
+     * only a host that actually failed over https is loaded over http. No silent insecure
+     * load, and no loop.
+     */
+    private fun upgrade(url: String): String {
+        if (!url.startsWith("http://")) return url
+        val host = runCatching { android.net.Uri.parse(url).host }.getOrNull() ?: return url
+        if (httpsFailed.contains(host)) return url
+        return "https://" + url.removePrefix("http://")
     }
 
     fun goBack() {
@@ -240,9 +255,28 @@ class BrowserTab(
 
     private inner class Client : WebViewClient() {
 
+        override fun onReceivedError(
+            view: WebView,
+            request: WebResourceRequest,
+            error: android.webkit.WebResourceError,
+        ) {
+            if (!request.isForMainFrame) return
+            val failed = request.url?.toString().orEmpty()
+            if (failed.startsWith("https://")) {
+                val host = request.url?.host ?: return
+                httpsFailed.add(host)
+                val http = "http://" + failed.removePrefix("https://")
+                if (failed != url) runCatching { view.loadUrl(http) }
+            }
+        }
+
         override fun onPageStarted(view: WebView, u: String?, favicon: Bitmap?) {
             url = u ?: url
             u?.let { runCatching { android.net.Uri.parse(it).host }.getOrNull() }?.let { pageHost = it }
+            // Site-specific cosmetic rules, as early as the page exists: this is what hides
+            // a cookie banner that the generic sheet does not name.
+            val siteScript = Filters.cosmeticScriptFor(pageHost)
+            if (siteScript.isNotEmpty()) runCatching { view.evaluateJavascript(siteScript, null) }
             loading = true
             progress = 0f
             blockedCounter.set(0)
@@ -303,6 +337,13 @@ class BrowserTab(
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
             val target = request.url ?: return false
             val scheme = target.scheme?.lowercase() ?: return false
+            if (request.isForMainFrame && scheme == "http") {
+                val https = upgrade(target.toString())
+                if (https != target.toString()) {
+                    view.loadUrl(https)
+                    return true
+                }
+            }
             if (scheme !in setOf("http", "https", "about", "data", "javascript")) {
                 onExternal(target.toString())
                 return true

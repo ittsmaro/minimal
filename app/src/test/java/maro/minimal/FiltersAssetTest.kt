@@ -13,7 +13,7 @@ class FiltersAssetTest {
     private fun load() {
         fun f(name: String) = File("src/main/assets/" + name)
         for (name in listOf("block.paths", "block.cosmetic", "block.popup", "block.paths3",
-            "block.exceptions", "block.whitelist", "block.wild")) {
+            "block.exceptions", "block.whitelist", "block.wild", "block.cosmetic.hosts")) {
             assertTrue(name + " missing", f(name).exists())
         }
         GZIPInputStream(f("block.paths").inputStream()).use { p ->
@@ -23,7 +23,9 @@ class FiltersAssetTest {
                         GZIPInputStream(f("block.exceptions").inputStream()).use { e ->
                             GZIPInputStream(f("block.whitelist").inputStream()).use { w ->
                                 GZIPInputStream(f("block.wild").inputStream()).use { wild ->
-                                    Filters.loadFrom(p, c, pop, t, e, w, wild)
+                                    GZIPInputStream(f("block.cosmetic.hosts").inputStream()).use { ch ->
+                                        Filters.loadFrom(p, c, pop, t, e, w, wild, ch)
+                                    }
                                 }
                             }
                         }
@@ -95,6 +97,16 @@ class FiltersAssetTest {
         assertFalse(
             Filters.shouldBlockRequest("example.org", "/some/path", "", "https://example.org/some/path", thirdParty = false)
         )
+    }
+
+    @Test
+    fun siteCosmeticRulesAreLoadedAndInjected() {
+        load()
+        assertTrue("host cosmetic rules " + Filters.hostCosmeticCount, Filters.hostCosmeticCount > 10_000)
+        val script = Filters.cosmeticScriptFor("spiegel.de")
+        assertTrue("no script for a site with its own rules", script.startsWith("(function()"))
+        assertTrue("script is empty", script.length > 40)
+        assertTrue("no rules means no script", Filters.cosmeticScriptFor("nothing-here.invalid").isEmpty())
     }
 
     @Test

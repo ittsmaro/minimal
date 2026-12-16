@@ -39,6 +39,7 @@ object Filters {
     private const val WHITELIST = "block.whitelist"
     private const val WILD = "block.wild"
     private const val COSMETIC = "block.cosmetic"
+    private const val COSMETIC_HOSTS = "block.cosmetic.hosts"
 
     /** One path rule, with the sites it is scoped to when the rule carried `$domain=`. */
     class Rule(val path: String, val domains: Array<String>?) {
@@ -87,6 +88,12 @@ object Filters {
 
     @Volatile private var cosmeticJs: String = ""
 
+    /** Per-site cosmetic rules, the ones that catch a particular site's cookie banner. */
+    @Volatile private var hostCosmetics: Map<String, String> = emptyMap()
+
+    @Volatile var hostCosmeticCount: Int = 0
+        private set
+
     suspend fun load(context: Context) = withContext(Dispatchers.IO) {
         if (ready) return@withContext
         val started = System.currentTimeMillis()
@@ -107,6 +114,18 @@ object Filters {
                 .bufferedReader().readText()
             selectorCount = css.count { it == ',' } + css.count { it == '{' }
             cosmeticJs = buildJs(css)
+            val hosts = HashMap<String, String>(40960)
+            runCatching {
+                open(context, COSMETIC_HOSTS).bufferedReader().useLines { lines ->
+                    for (line in lines) {
+                        val tab = line.indexOf('\t')
+                        if (tab <= 0) continue
+                        hosts[line.substring(0, tab)] = line.substring(tab + 1)
+                    }
+                }
+            }
+            hostCosmetics = hosts
+            hostCosmeticCount = hosts.size
             ready = true
             loadMillis = System.currentTimeMillis() - started
             Log.i(TAG, "filters loaded in ${loadMillis}ms")
@@ -218,6 +237,21 @@ object Filters {
     /** The stylesheet, as a self-contained script, or empty when there is nothing to inject. */
     fun cosmeticScript(): String = cosmeticJs
 
+    /**
+     * The generic sheet plus whatever this site has of its own. A cookie banner that only a
+     * site-specific rule can catch is caught here, on the page it belongs to.
+     */
+    fun cosmeticScriptFor(host: String): String {
+        if (host.isBlank() || hostCosmetics.isEmpty()) return ""
+        val parts = ArrayList<String>(2)
+        walk(host) { candidate ->
+            hostCosmetics[candidate]?.let { parts.add(it) }
+            false
+        }
+        if (parts.isEmpty()) return ""
+        return buildJs(parts.joinToString(",") + "{display:none!important;visibility:hidden!important}")
+    }
+
     private fun buildJs(css: String): String {
         if (css.isEmpty()) return ""
         val quoted = buildString {
@@ -311,6 +345,7 @@ object Filters {
         exceptions: InputStream? = null,
         whitelistStream: InputStream? = null,
         wild: InputStream? = null,
+        cosmeticHosts: InputStream? = null,
     ) {
         hostPaths = rulesFrom(paths)
         pathRuleCount = hostPaths.values.sumOf { it.size }
@@ -331,6 +366,16 @@ object Filters {
         val css = cosmetic.bufferedReader().readText()
         selectorCount = css.count { it == ',' } + css.count { it == '{' }
         cosmeticJs = buildJs(css)
+        val hosts = HashMap<String, String>(40960)
+        cosmeticHosts?.bufferedReader()?.useLines { lines ->
+            for (line in lines) {
+                val tab = line.indexOf('\t')
+                if (tab <= 0) continue
+                hosts[line.substring(0, tab)] = line.substring(tab + 1)
+            }
+        }
+        hostCosmetics = hosts
+        hostCosmeticCount = hosts.size
         ready = true
     }
 
@@ -388,6 +433,7 @@ object Filters {
         appendLine("wildcard rules: $wildcardCount")
         appendLine("site whitelist: $whitelistCount")
         appendLine("cosmetic selectors: $selectorCount")
+        appendLine("sites with their own cosmetic rules: $hostCosmeticCount")
         appendLine("loaded in: ${loadMillis}ms")
         appendLine("loaded: $ready")
         appendLine("error: ${lastError.ifEmpty { "none" }}")
