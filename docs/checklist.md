@@ -77,8 +77,8 @@ shipped build (1.3.0). `[x]` done, `[~]` partial, `[ ]` not started.
 
 ## 8. Performance
 - [x] Autoplay blocked by default (`mediaPlaybackRequiresUserGesture`)
-- [ ] Data saver: no images or media on mobile data, with per-site exceptions
-- [ ] Block heavy images
+- [x] Data saver: no images over the network on mobile data, with a per-site exception (1.8.0)
+- [x] Block heavy images: covered by the data saver, which blocks network images entirely (1.8.0)
 
 ## 9. Tablet
 - [~] `resizeableActivity` is on, so the window resizes instead of letterboxing
