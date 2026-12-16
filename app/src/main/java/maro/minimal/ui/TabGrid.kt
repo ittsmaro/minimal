@@ -79,6 +79,7 @@ fun TabGrid(
     onClose: (String) -> Unit,
     onNewTab: () -> Unit,
     onDone: () -> Unit,
+    onDownloads: () -> Unit,
     /** Test seam: draw the cards at rest instead of waiting for the stagger. */
     showImmediately: Boolean = false,
 ) {
@@ -252,6 +253,16 @@ fun TabGrid(
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            Text(
+                text = stringResource(R.string.downloads),
+                style = T.meta,
+                color = colors.textMuted,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .clickable { onDownloads() }
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+            )
+            Text("·", style = T.meta, color = colors.textMuted)
             val loaded = Blocklist.size > 0 && Blocklist.selfCheckPassed
             Text(
                 text = if (loaded) {
@@ -338,11 +349,11 @@ private fun TabCard(
                 scaleX = s
                 scaleY = s
             }
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(12.dp))
             .background(colors.surface)
             .then(
                 if (active) {
-                    Modifier.border(1.dp, colors.clay.copy(alpha = 0.55f), RoundedCornerShape(18.dp))
+                    Modifier.border(1.dp, colors.clay.copy(alpha = 0.55f), RoundedCornerShape(12.dp))
                 } else {
                     Modifier
                 }

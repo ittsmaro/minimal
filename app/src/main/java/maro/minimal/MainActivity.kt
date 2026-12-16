@@ -21,11 +21,17 @@ class MainActivity : ComponentActivity() {
             }
         }
         intent?.dataString?.let(browser::openFromIntent)
+        if (intent?.getBooleanExtra(EXTRA_OPEN_DOWNLOADS, false) == true) browser.openDownloads()
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         intent.dataString?.let(browser::openFromIntent)
+        if (intent.getBooleanExtra(EXTRA_OPEN_DOWNLOADS, false)) browser.openDownloads()
+    }
+
+    companion object {
+        const val EXTRA_OPEN_DOWNLOADS = "open_downloads"
     }
 }

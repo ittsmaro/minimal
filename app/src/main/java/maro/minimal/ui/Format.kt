@@ -19,6 +19,27 @@ object Fmt {
     fun date(time: LocalDateTime, pattern: String): String =
         arabicDigits(time.format(DateTimeFormatter.ofPattern(pattern, locale())))
 
+    /** File sizes, in the app's digits. */
+    fun bytes(n: Long): String {
+        if (n <= 0) return "0"
+        // Arabic names the units in Arabic, and puts the number first, which is how the
+        // size reads in Arabic. An isolated Latin "MB" in the middle of it does not.
+        val arabic = Locale.getDefault().language == "ar"
+        val units = if (arabic) listOf("بايت", "ك.ب", "م.ب", "ج.ب") else listOf("B", "KB", "MB", "GB")
+        var value = n.toDouble()
+        var unit = 0
+        while (value >= 1024 && unit < units.lastIndex) {
+            value /= 1024
+            unit++
+        }
+        val text = if (unit == 0) {
+            NumberFormat.getIntegerInstance(locale()).format(value.toLong())
+        } else {
+            String.format(locale(), "%.1f", value)
+        }
+        return arabicDigits(text) + " " + units[unit]
+    }
+
     /**
      * Arabic-Indic digits, done by hand. Asking the locale for them depends on the platform
      * carrying the ICU numbering data, and where it does not the clock quietly renders

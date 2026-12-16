@@ -4,6 +4,8 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.net.Uri
+import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -58,6 +60,9 @@ class BrowserTab(
 
     internal val blockedCounter = AtomicInteger(0)
 
+    /** A download the page asked for: url, user agent, content-disposition, mime, length. */
+    var onDownload: ((String, String, String, String, Long) -> Unit)? = null
+
     /** The host of the page itself, for third-party rules and for the popup check. */
     @Volatile private var pageHost: String = ""
 
@@ -97,6 +102,9 @@ class BrowserTab(
         webView.isHorizontalScrollBarEnabled = false
         webView.webViewClient = Client()
         webView.webChromeClient = Chrome()
+        webView.setDownloadListener { url, agent, disposition, mime, length ->
+            onDownload?.invoke(url, agent, disposition ?: "", mime ?: "", length)
+        }
     }
 
     fun load(target: String) {
@@ -266,6 +274,22 @@ class BrowserTab(
     }
 
     private inner class Chrome : WebChromeClient() {
+
+        /**
+         * A page's file input. The picker is launched by the screen, not from here, so the
+         * callback is answered exactly once whether he picks something or backs out.
+         */
+        override fun onShowFileChooser(
+            view: WebView?,
+            callback: ValueCallback<Array<Uri>>?,
+            params: FileChooserParams?,
+        ): Boolean {
+            if (callback == null) return false
+            if (params?.mode == FileChooserParams.MODE_SAVE) return false
+            val accept = params?.acceptTypes?.toList().orEmpty()
+            val multiple = params?.mode == FileChooserParams.MODE_OPEN_MULTIPLE
+            return FileChooser.ask(accept, multiple, callback)
+        }
 
         override fun onReceivedTitle(view: WebView?, t: String?) {
             if (!t.isNullOrBlank()) title = t

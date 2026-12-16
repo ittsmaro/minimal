@@ -16,7 +16,9 @@ import com.android.resources.Density
 import app.cash.paparazzi.Paparazzi
 import android.graphics.Bitmap
 import maro.minimal.browser.TabLike
+import maro.minimal.downloads.Downloads
 import maro.minimal.ui.BrowserBar
+import maro.minimal.ui.DownloadsScreen
 import maro.minimal.ui.TabGrid
 import maro.minimal.ui.NewTabPage
 import maro.minimal.ui.theme.LocalMinimalColors
@@ -119,6 +121,7 @@ class ScreensTest {
                 onClose = {},
                 onNewTab = {},
                 onDone = {},
+                onDownloads = {},
                 showImmediately = true,
             )
         }
@@ -129,6 +132,49 @@ class ScreensTest {
 
     @Test
     fun tabGridEnglishDark() = grid(rtl = false, dark = true)
+
+    private fun downloads(name: String, rtl: Boolean, dark: Boolean) {
+        Locale.setDefault(if (rtl) Locale("ar", "EG") else Locale.ENGLISH)
+        val items = listOf(
+            Downloads.Item(
+                id = "1", url = "https://example.com/report.pdf",
+                name = if (rtl) "تقرير المشروع.pdf" else "project report.pdf",
+                mime = "application/pdf", total = 4_200_000, done = 4_200_000,
+                status = Downloads.Status.Done, uri = "content://downloads/1",
+            ),
+            Downloads.Item(
+                id = "2", url = "https://example.com/clip.mp4", name = "clip.mp4",
+                mime = "video/mp4", total = 8_000_000, done = 3_100_000,
+                status = Downloads.Status.Running,
+            ),
+            Downloads.Item(
+                id = "3", url = "https://example.com/photo.png",
+                name = if (rtl) "صورة.png" else "photo.png",
+                mime = "image/png", total = 1_000_000, done = 200_000,
+                status = Downloads.Status.Paused,
+            ),
+            Downloads.Item(
+                id = "4", url = "https://example.com/archive.zip", name = "archive.zip",
+                mime = "application/zip", total = 24_000_000, done = 900_000,
+                status = Downloads.Status.Failed, error = "HTTP 404",
+            ),
+        )
+        render(rtl, dark) {
+            DownloadsScreen(
+                items = items,
+                folderLabel = "Download",
+                onChooseFolder = {}, onDone = {}, onPause = {}, onResume = {},
+                onRetry = {}, onDelete = { _, _ -> }, onCopyLink = {}, onOpen = {},
+            )
+        }
+        println("snapshot: " + name)
+    }
+
+    @Test
+    fun downloadsArabicLight() = downloads("downloads-ar-light", rtl = true, dark = false)
+
+    @Test
+    fun downloadsEnglishDark() = downloads("downloads-en-dark", rtl = false, dark = true)
 
     @Test
     fun newTabArabic() {

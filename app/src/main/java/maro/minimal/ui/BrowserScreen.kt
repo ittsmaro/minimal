@@ -3,6 +3,8 @@ package maro.minimal.ui
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -24,6 +26,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -33,6 +37,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
@@ -51,6 +56,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import kotlinx.coroutines.delay
 import maro.minimal.R
 import maro.minimal.browser.BrowserTab
+import maro.minimal.browser.FileChooser
 import maro.minimal.browser.BrowserViewModel
 import maro.minimal.browser.BrowserViewModel.Mode
 import maro.minimal.ui.theme.LocalMinimalColors
@@ -65,6 +71,29 @@ fun BrowserScreen(vm: BrowserViewModel) {
     val keyboard = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
     val scope = rememberCoroutineScope()
+
+    // A page's file input, answered exactly once: the picked files, or null on cancel.
+    val filePicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult(),
+    ) { result ->
+        val uris = if (result.resultCode == Activity.RESULT_OK) {
+            FileChooser.extract(result.data)
+        } else {
+            emptyList()
+        }
+        FileChooser.deliver(uris)
+    }
+    LaunchedEffect(Unit) {
+        FileChooser.requests.collect { request ->
+            runCatching { filePicker.launch(FileChooser.intentFor(request)) }
+                .onFailure { FileChooser.deliver(emptyList()) }
+        }
+    }
+
+    // Where downloads go. The system picker opens on Downloads by default.
+    val folderPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocumentTree(),
+    ) { uri -> vm.chooseFolder(uri) }
 
     // Captured once: the page keeps its full height while the keyboard resizes the window,
     // so the page never gets squashed frame by frame as the IME comes up.
@@ -113,12 +142,53 @@ fun BrowserScreen(vm: BrowserViewModel) {
         when {
             vm.mode == Mode.Address -> vm.closeAddress()
             vm.mode == Mode.Tabs -> vm.closeTabs()
+            vm.mode == Mode.Downloads -> vm.closeDownloads()
             active?.webView?.canGoBack() == true -> active.webView.goBack()
             vm.goToPreviousTab() -> Unit
             else -> activity?.finish()
         }
     }
     val canGoBack = active?.canGoBack == true
+
+    // He asked to download something: say what it is and how big before starting.
+    vm.pendingDownload?.let { pending ->
+        AlertDialog(
+            onDismissRequest = { vm.cancelDownload() },
+            title = {
+                Text(stringResource(R.string.download_ask), style = T.action, color = colors.text)
+            },
+            text = {
+                Text(
+                    text = pending.name + if (pending.length > 0) "\n" + Fmt.bytes(pending.length) else "",
+                    style = T.meta,
+                    color = colors.textMuted,
+                )
+            },
+            confirmButton = {
+                Text(
+                    text = stringResource(R.string.download),
+                    style = T.action,
+                    color = colors.clay,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .clickable { vm.confirmDownload() }
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                )
+            },
+            dismissButton = {
+                Text(
+                    text = stringResource(R.string.cancel),
+                    style = T.action,
+                    color = colors.textMuted,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .clickable { vm.cancelDownload() }
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                )
+            },
+            containerColor = colors.surface,
+        )
+    }
 
     Box(Modifier.fillMaxSize().background(colors.page)) {
 
@@ -190,12 +260,34 @@ fun BrowserScreen(vm: BrowserViewModel) {
                 onClose = { vm.closeTab(it) },
                 onNewTab = { vm.newTab() },
                 onDone = { vm.closeTabs() },
+                onDownloads = { vm.openDownloads() },
+            )
+        }
+
+        // downloads
+        AnimatedVisibility(
+            visible = vm.mode == Mode.Downloads,
+            enter = fadeIn(tween(Motion.MORPH_MS)) +
+                scaleIn(initialScale = 0.985f, animationSpec = tween(Motion.MORPH_MS)),
+            exit = fadeOut(tween(160)) + scaleOut(targetScale = 0.99f, animationSpec = tween(160)),
+        ) {
+            DownloadsScreen(
+                items = vm.downloads,
+                folderLabel = vm.downloadFolderLabel(),
+                onChooseFolder = { folderPicker.launch(null) },
+                onDone = { vm.closeDownloads() },
+                onPause = { vm.pauseDownload(it) },
+                onResume = { vm.resumeDownload(it) },
+                onRetry = { vm.retryDownload(it) },
+                onDelete = { id, file -> vm.removeDownload(id, file) },
+                onCopyLink = { vm.copyDownloadLink(it) },
+                onOpen = { vm.openDownload(it) },
             )
         }
 
         // the pill / address bar
         AnimatedVisibility(
-            visible = vm.mode != Mode.Tabs,
+            visible = vm.mode != Mode.Tabs && vm.mode != Mode.Downloads,
             enter = fadeIn(tween(Motion.MORPH_MS)),
             exit = fadeOut(tween(160)),
             modifier = Modifier.align(Alignment.BottomCenter),

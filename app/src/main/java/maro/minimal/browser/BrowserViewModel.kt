@@ -3,6 +3,7 @@ package maro.minimal.browser
 import android.app.Application
 import android.content.Intent
 import android.net.Uri
+import android.webkit.CookieManager
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -11,6 +12,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
 import maro.minimal.R
+import maro.minimal.downloads.DownloadService
+import maro.minimal.downloads.Downloads
 
 /**
  * Holds the tabs and the three UI states. One source of truth for what back does, so the
@@ -18,7 +21,17 @@ import maro.minimal.R
  */
 class BrowserViewModel(app: Application) : AndroidViewModel(app) {
 
-    enum class Mode { Browsing, Address, Tabs }
+    enum class Mode { Browsing, Address, Tabs, Downloads }
+
+    /** A download the page asked for, waiting for him to say yes. */
+    data class PendingDownload(
+        val url: String,
+        val agent: String,
+        val disposition: String,
+        val mime: String,
+        val length: Long,
+        val name: String,
+    )
 
     data class Recent(val title: String, val url: String)
 
@@ -35,9 +48,27 @@ class BrowserViewModel(app: Application) : AndroidViewModel(app) {
 
     val recents = mutableStateListOf<Recent>()
 
+    var pendingDownload by mutableStateOf<PendingDownload?>(null)
+        private set
+
     private var seq = 0
 
     init {
+        Downloads.init(getApplication())
+        // A folder grant can be revoked between launches; drop it rather than failing every
+        // download with a security exception.
+        if (Downloads.folder != null && !Downloads.hasFolderAccess(getApplication())) {
+            Downloads.forgetFolder(getApplication())
+        }
+        Downloads.onFinished = { item ->
+            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                android.widget.Toast.makeText(
+                    getApplication(),
+                    getApplication<Application>().getString(R.string.download_done, item.name),
+                    android.widget.Toast.LENGTH_SHORT,
+                ).show()
+            }
+        }
         viewModelScope.launch {
             Blocklist.load(getApplication())
             Filters.load(getApplication())
@@ -52,6 +83,7 @@ class BrowserViewModel(app: Application) : AndroidViewModel(app) {
 
     fun newTab(url: String? = null) {
         val tab = BrowserTab("tab-${++seq}", getApplication(), ::openExternal)
+        tab.onDownload = ::beginDownload
         tabs.add(tab)
         activeId = tab.id
         mode = Mode.Browsing
@@ -152,6 +184,91 @@ class BrowserViewModel(app: Application) : AndroidViewModel(app) {
     fun closeTabs() {
         mode = Mode.Browsing
     }
+
+    // ---- downloads ----
+
+    val downloads: List<Downloads.Item>
+        get() = Downloads.items
+
+    fun openDownloads() {
+        mode = Mode.Downloads
+    }
+
+    fun closeDownloads() {
+        mode = Mode.Browsing
+    }
+
+    fun downloadFolderLabel(): String? = Downloads.folderLabel(getApplication())
+
+    fun chooseFolder(uri: Uri?) {
+        if (uri == null) return
+        Downloads.setFolder(getApplication(), uri)
+    }
+
+    /**
+     * A page asked to download something. The cookie goes with it: a file behind a login is
+     * the common case, and a request without the session downloads a login page instead.
+     */
+    private fun beginDownload(
+        url: String,
+        agent: String,
+        disposition: String,
+        mime: String,
+        length: Long,
+    ) {
+        if (!Urls.isWeb(url)) return
+        val app = getApplication<Application>()
+        pendingDownload = PendingDownload(
+            url = url,
+            agent = agent.ifBlank { app.packageName },
+            disposition = disposition,
+            mime = mime,
+            length = length,
+            name = Downloads.nameFor(url, disposition, Downloads.normalizeMime(mime, disposition, url)),
+        )
+    }
+
+    /** He said yes: start it and show him the list. */
+    fun confirmDownload() {
+        val pending = pendingDownload ?: return
+        pendingDownload = null
+        val app = getApplication<Application>()
+        val cookie = runCatching { CookieManager.getInstance().getCookie(pending.url) }.getOrNull() ?: ""
+        Downloads.enqueue(
+            context = app,
+            url = pending.url,
+            name = pending.name,
+            mime = pending.mime,
+            disposition = pending.disposition,
+            length = pending.length,
+            cookie = cookie,
+            ua = pending.agent,
+        )
+        DownloadService.start(app)
+        mode = Mode.Downloads
+    }
+
+    fun cancelDownload() {
+        pendingDownload = null
+    }
+
+    fun pauseDownload(id: String) = Downloads.pause(id)
+
+    fun resumeDownload(id: String) = Downloads.resume(id)
+
+    fun retryDownload(id: String) = Downloads.retry(getApplication(), id)
+
+    fun removeDownload(id: String, deleteFile: Boolean = true) =
+        Downloads.remove(getApplication(), id, deleteFile)
+
+    fun copyDownloadLink(item: Downloads.Item) {
+        val app = getApplication<Application>()
+        val clipboard = app.getSystemService(android.content.ClipboardManager::class.java)
+        clipboard?.setPrimaryClip(android.content.ClipData.newPlainText("link", item.url))
+        android.widget.Toast.makeText(app, R.string.copied, android.widget.Toast.LENGTH_SHORT).show()
+    }
+
+    fun openDownload(item: Downloads.Item) = Downloads.open(getApplication(), item)
 
     // ---- history for suggestions and frequent sites ----
 
