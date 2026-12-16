@@ -89,6 +89,7 @@ fun TabGrid(
     onBookmark: () -> Unit,
     onFind: () -> Unit,
     onReader: () -> Unit,
+    onDataSaverSite: () -> Unit,
     bookmarked: Boolean,
     /** Test seam: draw the cards at rest instead of waiting for the stagger. */
     showImmediately: Boolean = false,
@@ -296,6 +297,9 @@ fun TabGrid(
             ActionText(stringResource(R.string.desktop_site)) { onDesktop() }
             ActionText(stringResource(R.string.find_in_page)) { onFind() }
             ActionText(stringResource(R.string.reader)) { onReader() }
+            if (maro.minimal.browser.Store.dataSaver) {
+                ActionText(stringResource(R.string.data_saver_site)) { onDataSaverSite() }
+            }
             Text("·", style = T.meta, color = colors.textMuted)
             val loaded = Blocklist.size > 0 && Blocklist.selfCheckPassed
             Text(

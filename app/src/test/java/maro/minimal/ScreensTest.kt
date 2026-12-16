@@ -131,6 +131,7 @@ class ScreensTest {
                 onBookmark = {},
                 onFind = {},
                 onReader = {},
+                onDataSaverSite = {},
                 bookmarked = false,
                 showImmediately = true,
             )

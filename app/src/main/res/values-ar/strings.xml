@@ -97,4 +97,7 @@
     <string name="clear_data_question">تمسح السجل والمفضلة والكوكيز والكاش؟</string>
     <string name="on">مفعّل</string>
     <string name="off">مقفول</string>
+    <string name="data_saver">توفير البيانات</string>
+    <string name="data_saver_hint">مفيش صور على بيانات الموبايل. الواي فاي زي ما هو.</string>
+    <string name="data_saver_site">صور الموقع ده</string>
 </resources>

@@ -332,6 +332,7 @@ fun BrowserScreen(vm: BrowserViewModel) {
                 onBookmark = { vm.toggleBookmark() },
                 onFind = { vm.openFind(); vm.closeTabs() },
                 onReader = { vm.openReader(); vm.closeTabs() },
+                onDataSaverSite = { vm.toggleDataSaverForActiveSite() },
                 bookmarked = vm.isBookmarked(),
             )
         }

@@ -288,6 +288,20 @@ fun SettingsScreen(
                 }
             }
             item {
+                SectionLabel(stringResource(R.string.data_saver))
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ChoiceChip(stringResource(R.string.on), Store.dataSaver) {
+                        Store.setDataSaver(context, true)
+                    }
+                    ChoiceChip(stringResource(R.string.off), !Store.dataSaver) {
+                        Store.setDataSaver(context, false)
+                    }
+                }
+                Spacer(Modifier.height(4.dp))
+                Text(stringResource(R.string.data_saver_hint), style = T.meta, color = colors.textMuted)
+            }
+            item {
                 SectionLabel(stringResource(R.string.app_lock))
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

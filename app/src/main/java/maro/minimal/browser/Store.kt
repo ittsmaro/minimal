@@ -46,6 +46,11 @@ object Store {
         private set
     var wipeOnExit by mutableStateOf(false)
         private set
+    var dataSaver by mutableStateOf(false)
+        private set
+
+    /** Sites he has excused from the data saver. */
+    val dataSaverExceptions = mutableStateListOf<String>()
 
     private var dir: File? = null
 
@@ -64,6 +69,12 @@ object Store {
                 ?: ThemeChoice.System
             lockEnabled = settings.optBoolean("lock", false)
             wipeOnExit = settings.optBoolean("wipe", false)
+            dataSaver = settings.optBoolean("dataSaver", false)
+            settings.optJSONArray("dataSaverSites")?.let { array ->
+                for (i in 0 until array.length()) {
+                    array.optString(i).takeIf { it.isNotBlank() }?.let { dataSaverExceptions.add(it) }
+                }
+            }
         }
     }
 
@@ -154,6 +165,20 @@ object Store {
         saveSettings(context)
     }
 
+    fun setDataSaver(context: Context, value: Boolean) {
+        dataSaver = value
+        saveSettings(context)
+    }
+
+    fun toggleDataSaverException(context: Context, host: String) {
+        if (host.isBlank()) return
+        if (!dataSaverExceptions.remove(host)) dataSaverExceptions.add(host)
+        saveSettings(context)
+    }
+
+    fun dataSaverAllows(host: String): Boolean =
+        dataSaverExceptions.any { it == host || host.endsWith("." + it) }
+
     private fun saveSettings(context: Context) {
         val json = JSONObject()
             .put("engine", searchEngine.name)
@@ -161,6 +186,8 @@ object Store {
             .put("theme", theme.name)
             .put("lock", lockEnabled)
             .put("wipe", wipeOnExit)
+            .put("dataSaver", dataSaver)
+            .put("dataSaverSites", JSONArray().apply { dataSaverExceptions.forEach { put(it) } })
         write(context, "settings.json", json)
     }
 

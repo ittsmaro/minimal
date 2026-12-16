@@ -98,6 +98,7 @@ class BrowserViewModel(app: Application) : AndroidViewModel(app) {
     fun newTab(url: String? = null, private: Boolean = false) {
         val tab = BrowserTab("tab-${++seq}", getApplication(), ::openExternal, private)
         tab.onDownload = ::beginDownload
+        tab.onPageHost = { host -> applyDataSaver(tab, host) }
         tabs.add(tab)
         activeId = tab.id
         mode = Mode.Browsing
@@ -283,6 +284,35 @@ class BrowserViewModel(app: Application) : AndroidViewModel(app) {
 
     fun findNext(forward: Boolean) {
         active?.findNext(forward)
+    }
+
+    /**
+     * Data saver: images off over the network on mobile data, unless he has excused this
+     * site. On Wi-Fi nothing is blocked.
+     */
+    fun applyDataSaver(tab: BrowserTab, host: String) {
+        val saver = Store.dataSaver && isCellular() && !Store.dataSaverAllows(host)
+        tab.setDataSaver(saver)
+    }
+
+    private fun isCellular(): Boolean {
+        val manager = getApplication<Application>().getSystemService(android.net.ConnectivityManager::class.java)
+            ?: return false
+        val network = manager.activeNetwork ?: return false
+        val caps = manager.getNetworkCapabilities(network) ?: return false
+        return caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR)
+    }
+
+    fun toggleDataSaverForActiveSite() {
+        val host = Urls.host(active?.url ?: "")
+        if (host.isBlank()) return
+        Store.toggleDataSaverException(getApplication(), host)
+        active?.let { applyDataSaver(it, host) }
+    }
+
+    fun setDataSaver(on: Boolean) {
+        Store.setDataSaver(getApplication(), on)
+        tabs.forEach { applyDataSaver(it, Urls.host(it.url)) }
     }
 
     fun setSearchEngine(engine: SearchEngine) = Store.setSearchEngine(getApplication(), engine)

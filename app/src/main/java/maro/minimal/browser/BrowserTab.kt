@@ -78,6 +78,9 @@ class BrowserTab(
     /** A download the page asked for: url, user agent, content-disposition, mime, length. */
     var onDownload: ((String, String, String, String, Long) -> Unit)? = null
 
+    /** Told the page's host whenever a page starts, so the data saver can decide per site. */
+    var onPageHost: ((String) -> Unit)? = null
+
     /** The host of the page itself, for third-party rules and for the popup check. */
     @Volatile private var pageHost: String = ""
 
@@ -176,6 +179,11 @@ class BrowserTab(
     fun clearFind() {
         webView.clearMatches()
         findCount = 0
+    }
+
+    /** Data saver: no images over the network, which also drops the heavy ones. */
+    fun setDataSaver(on: Boolean) {
+        webView.settings.blockNetworkImage = on
     }
 
     fun load(target: String) {
@@ -289,7 +297,10 @@ class BrowserTab(
 
         override fun onPageStarted(view: WebView, u: String?, favicon: Bitmap?) {
             url = u ?: url
-            u?.let { runCatching { android.net.Uri.parse(it).host }.getOrNull() }?.let { pageHost = it }
+            u?.let { runCatching { android.net.Uri.parse(it).host }.getOrNull() }?.let {
+                pageHost = it
+                onPageHost?.invoke(it)
+            }
             // Site-specific cosmetic rules, as early as the page exists: this is what hides
             // a cookie banner that the generic sheet does not name.
             val siteScript = Filters.cosmeticScriptFor(pageHost)

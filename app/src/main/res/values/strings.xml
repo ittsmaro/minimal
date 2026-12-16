@@ -97,4 +97,7 @@
     <string name="clear_data_question">Clear history, bookmarks, cookies and cache?</string>
     <string name="on">On</string>
     <string name="off">Off</string>
+    <string name="data_saver">Data saver</string>
+    <string name="data_saver_hint">No images on mobile data. Wi-Fi is unaffected.</string>
+    <string name="data_saver_site">Images on this site</string>
 </resources>
