@@ -14,7 +14,7 @@ import java.util.zip.GZIPInputStream
 class BlocklistAssetTest {
 
     private fun load() {
-        val asset = File("src/main/assets/oisd.domains")
+        val asset = File("src/main/assets/block.domains")
         assertTrue("asset missing at ${asset.absolutePath}", asset.exists())
         GZIPInputStream(asset.inputStream()).use { Blocklist.loadFrom(it) }
     }
@@ -22,7 +22,7 @@ class BlocklistAssetTest {
     @Test
     fun shippedListLoads() {
         load()
-        assertTrue("only ${Blocklist.size} domains loaded", Blocklist.size > 50_000)
+        assertTrue("only ${Blocklist.size} domains loaded", Blocklist.size > 100_000)
     }
 
     @Test

@@ -38,7 +38,10 @@ class BrowserViewModel(app: Application) : AndroidViewModel(app) {
     private var seq = 0
 
     init {
-        viewModelScope.launch { Blocklist.load(getApplication()) }
+        viewModelScope.launch {
+            Blocklist.load(getApplication())
+            Filters.load(getApplication())
+        }
         newTab()
     }
 

@@ -51,6 +51,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
 import maro.minimal.browser.Blocklist
+import maro.minimal.browser.Filters
 import maro.minimal.crash.CrashLog
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -90,6 +91,7 @@ fun TabGrid(
     if (showDiagnostics) {
         val text = buildString {
             appendLine(Blocklist.diagnosticsText())
+            appendLine(Filters.diagnosticsText())
             if (CrashLog.has(context)) {
                 appendLine()
                 appendLine("--- last crash ---")

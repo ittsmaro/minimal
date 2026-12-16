@@ -151,6 +151,12 @@ class BrowserTab(
         }
     }
 
+    private fun injectCosmetics(view: WebView) {
+        val script = Filters.cosmeticScript()
+        if (script.isEmpty()) return
+        runCatching { view.evaluateJavascript(script, null) }
+    }
+
     private fun syncHistory() {
         canGoBack = webView.canGoBack()
         canGoForward = webView.canGoForward()
@@ -169,6 +175,7 @@ class BrowserTab(
         }
 
         override fun onPageFinished(view: WebView, u: String?) {
+            injectCosmetics(view)
             url = u ?: url
             loading = false
             progress = 1f
@@ -192,7 +199,8 @@ class BrowserTab(
         ): WebResourceResponse? {
             if (request.isForMainFrame) return null
             val host = request.url?.host ?: return null
-            if (!Blocklist.isBlocked(host)) return null
+            val path = request.url?.path
+            if (!Blocklist.isBlocked(host) && !Filters.shouldBlockPath(host, path)) return null
             blockedCounter.incrementAndGet()
             // An empty 200, not a 204: some pages treat a 204 on a script or image as a
             // failed load and retry in a loop. A zero-length 200 with the real content type

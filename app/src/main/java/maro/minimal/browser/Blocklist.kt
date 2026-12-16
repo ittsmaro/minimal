@@ -32,11 +32,11 @@ object Blocklist {
     private const val TAG = "Blocklist"
     // Not named .gz on purpose: AGP's asset merger expands .gz assets, which would put the
     // 10.8 MB plain list in the APK and leave the code opening a file that is not there.
-    private const val ASSET = "oisd.domains"
+    private const val ASSET = "block.domains"
     private const val CACHE = "blocklist.bin"
     private const val MAGIC = 0x4D424C31       // "MBL1"
     private const val FORMAT = 1
-    private const val SOURCE_VERSION = "oisd small 2026-12-15"
+    private const val SOURCE_VERSION = "oisd small + easylist hosts 2026-12-16"
 
     private const val FNV_OFFSET = -3750763034362895579L   // 0xCBF29CE484222325
     private const val FNV_PRIME = 1099511628211L           // 0x100000001B3
