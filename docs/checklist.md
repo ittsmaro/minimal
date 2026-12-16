@@ -61,13 +61,14 @@ shipped build (1.3.0). `[x]` done, `[~]` partial, `[ ]` not started.
 - [ ] Text reflow on zoom
 - [ ] Picture-in-picture for video
 - [ ] Background audio that survives the screen locking
-- [ ] Fullscreen video (`onShowCustomView` / `onHideCustomView`, orientation unlock, bars hidden)
+- [x] Fullscreen video (`onShowCustomView` / `onHideCustomView`, system bars hidden) (1.5.0)
 
 ## 7. Privacy
 - [x] Private tabs (see phase 3)
 - [ ] Biometric lock on the app, covering private tabs
 - [ ] Auto-wipe on exit: history, cookies, cache, as an option
-- [ ] Camera, microphone and location permission handling from pages (`onPermissionRequest`)
+- [x] Camera, microphone and location permission handling from pages (`onPermissionRequest`
+      and `onGeolocationPermissionsShowPrompt`, answered through the Android runtime permission) (1.5.0)
 - [ ] Clear browsing data screen
 
 ## 8. Performance
